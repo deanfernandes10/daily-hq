@@ -2213,3 +2213,16 @@ body:has(.askbar) .as-launcher { display: none; }
 .tabbar button.on .tb-i.emo { filter: none; opacity: 1; transform: translateY(-1px); }
 .ln-ic .ic.emo { width: 28px; height: 28px; }
 .ms-ic .ic.emo { width: 24px; height: 24px; }
+
+/* Family Watch typography: Fraunces (serif) for names, titles and big numbers; Inter for everything else */
+:root { --serif: Fraunces, Georgia, "Times New Roman", serif; }
+.greet { font-family: var(--serif); font-weight: 800; font-size: 19px; letter-spacing: -.01em; }
+.card-head h2, .modal-h h3, .drawer-head h2, .md-h b, .lg-name, .w-h > span, .md-t, .jb-h b, .un-t b, .td-t, .aa-grp h5, .more-sec b { font-family: var(--serif); letter-spacing: -.01em; }
+.card-head h2, .modal-h h3, .drawer-head h2 { font-weight: 800; }
+.md-h b { font-weight: 800; font-size: 28px; }
+.ww-t, .wc-date span, .wm-big b, .wnb-big b { font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; }
+.aa-grp h5 { text-transform: none; letter-spacing: 0; font-size: 16px; }
+.w-h > span { font-size: 14.5px; }
+.un-t b, .td-t, .jb-t b { font-weight: 700; }
+.more-sec b { font-weight: 700; }
+.td-t small, .un-t small, .jb-t small, .more-sec small, .md-t .mini-btn, .w-h small, .card-head h2 small, .modal-h h3 small, .lg-name small { font-family: Inter, system-ui, sans-serif; letter-spacing: 0; }
