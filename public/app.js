@@ -4784,7 +4784,22 @@ setTimeout(checkTodos, 4000);
 
 // ---------- Family Watch (separate app): straight to streaming or theatres
 const FW_URL = "https://dean-family-watch.netlify.app";
-const fwLink = (mode) => `${FW_URL}/#${mode === "theatres" ? "theatres" : "streaming"}`;
+const fwLink = (mode) => { const m = mode === "theatres" ? "theatres" : "streaming", f = cfg.fw; return f?.k ? `${FW_URL}/#k=${encodeURIComponent(f.k)}${f.p ? `&p=${encodeURIComponent(f.p)}` : ""}&mode=${m}` : `${FW_URL}/#${m}`; };
+// Connect once: paste the Family Watch invite link (or the passcode) so every Family Watch button opens already signed in
+function parseFwConnect(v) {
+  v = v.trim(); if (!v) return null;
+  const hash = v.includes("#") ? v.slice(v.indexOf("#") + 1) : "";
+  if (/(^|&)k=/.test(hash)) { const q = new URLSearchParams(hash); return { k: q.get("k") || "", p: q.get("join") || q.get("p") || "" }; }
+  if (/^https?:/i.test(v)) return null;
+  return { k: v, p: "" };
+}
+function openFwConnect(after) {
+  openFwConnect.after = after || "";
+  openModal(`🍿 Connect Family Watch`, `<p>Do this once and the Family Watch buttons in Daily HQ will open it already signed in — no passcode.</p>
+    <ol class="fw-steps"><li>Open <b>Family Watch</b> where you're already signed in (your Home Screen app).</li><li>Tap your <b>name</b> at the top → <b>My profile &amp; connections</b> → under <b>Invite</b>, tap <b>Copy link</b>.</li><li>Paste it below. (Or type your family passcode instead.)</li></ol>
+    <form class="fw-conn" data-fw-connect><input name="v" placeholder="Paste invite link or passcode" autocomplete="off" autocapitalize="off"><button class="btn primary">Connect</button></form>
+    ${cfg.fw?.k ? `<button class="btn wide" data-fw-disconnect>Disconnect Family Watch</button>` : ""}`);
+}
 
 // ---------- Job search (read-only summary from Executive Search; owner only)
 const EXEC_URL = "https://dean-executive-search.netlify.app";
@@ -5582,6 +5597,10 @@ document.addEventListener("click", async (e) => {
   if (t.closest("[data-pkg-open]")) { openPackages(); return; }
   const pkd = t.closest("[data-pkg-del]");
   if (pkd) { cfg.packages = pkgList().filter((x) => x.id !== pkd.dataset.pkgDel); save(); if (!$("#modal").hidden && $("#modal [data-pkg-add]")) openPackages(); if (document.body.dataset.view === "myday") renderMyDay(); queueToday(); toast("Marked delivered"); return; }
+  const fwa = t.closest(`a[href^="${FW_URL}"]`);
+  if (fwa && !cfg.fw?.k) { e.preventDefault(); openFwConnect(fwa.href.includes("theatres") ? "theatres" : "streaming"); return; }
+  if (t.closest("[data-fw-disconnect]")) { delete cfg.fw; save(); closeModal(); queueToday(); renderApps(); toast("Family Watch disconnected"); return; }
+  if (t.closest("[data-fw-setup]")) { openFwConnect(); return; }
   const askb = t.closest("[data-askhq]");
   if (askb) { asToggle(true); asMic(); return; }
   if (t.closest("[data-voiceoff]")) { cfg.voiceGames = {}; save(); try { speechSynthesis.cancel(); } catch {} voiceWake(false); toast("Voice alerts off"); renderSports(); renderSettings?.(); return; }
@@ -5919,6 +5938,8 @@ document.addEventListener("toggle", (e) => {
   save();
 }, true);
 document.addEventListener("submit", (e) => {
+  const fwc = e.target.closest("[data-fw-connect]");
+  if (fwc) { e.preventDefault(); const r = parseFwConnect(fwc.v.value); if (!r?.k) { toast("That doesn't look like a Family Watch link — use Copy link on your profile"); return; } cfg.fw = r; save(); closeModal(); queueToday(); renderApps(); if (document.body.dataset.view === "myday") renderMyDay(); toast("Family Watch connected ✓"); if (openFwConnect.after) window.open(fwLink(openFwConnect.after), "_blank", "noopener"); return; }
   const pka = e.target.closest("[data-pkg-add]");
   if (pka) { e.preventDefault(); const num = pka.num.value.trim(); if (!num) return; pkgList().unshift({ id: wid(), num, label: pka.label.value.trim(), carrier: carrierOf(num), at: Date.now() }); save(); if (!$("#modal").hidden && $("#modal [data-pkg-add]")) openPackages(); if (document.body.dataset.view === "myday") renderMyDay(); queueToday(); toast("Package added"); return; }
   const tda = e.target.closest("[data-todo-add]");
@@ -6221,6 +6242,7 @@ function setApps() {
   const gsel = (i, cur) => `<select class="app-gsel" data-act="app-group" data-i="${i}" aria-label="Section">${APP_GROUPS.map(([g, n]) => `<option value="${g}" ${cur === g ? "selected" : ""}>${n}</option>`).join("")}</select>`;
   const groups = APP_GROUPS.map(([g, n, icon]) => ({ g, n, icon, list: A.map((a, i) => ({ a, i })).filter(({ a }) => appGroup(a) === g) })).filter((x) => x.list.length);
   return `
+  <div class="set"><h4>🍿 Family Watch</h4><div class="row"><span class="grow">${cfg.fw?.k ? "Connected — Family Watch buttons open signed in" : "Not connected — Family Watch will ask for the passcode"}</span><button class="btn sm ${cfg.fw?.k ? "" : "primary"}" data-fw-setup>${cfg.fw?.k ? "Change" : "Connect"}</button></div></div>
   <div class="set"><h4>Your apps</h4><p class="hint">Shortcuts sorted into sections — Travel, Entertainment, Shopping and more. Each section shows in the More tab, and you can put any section on Home as an Apps widget (Edit Home → ⚙ on the widget).</p>
   ${groups.map((x) => `<h5 class="app-gh">${ic(x.icon, "xs")} ${esc(x.n)}</h5>${x.list.map(({ a, i }) => `<div class="row">${ord("app-move", i, A.length)}${appIcon(a)}<span class="grow">${esc(a.name)} <span class="host">${esc(hostOf(a.url))}</span></span>${gsel(i, appGroup(a))}<button class="btn sm" data-act="app-del" data-i="${i}" aria-label="Remove">${ic("x", "xs")}</button></div>`).join("")}`).join("") || `<p class="hint">No apps yet.</p>`}
   </div>
@@ -6625,7 +6647,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v60";
+const APP_BUILD = "dhq-shell-v61";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;

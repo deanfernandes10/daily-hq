@@ -2226,3 +2226,4 @@ body:has(.askbar) .as-launcher { display: none; }
 .un-t b, .td-t, .jb-t b { font-weight: 700; }
 .more-sec b { font-weight: 700; }
 .td-t small, .un-t small, .jb-t small, .more-sec small, .md-t .mini-btn, .w-h small, .card-head h2 small, .modal-h h3 small, .lg-name small { font-family: Inter, system-ui, sans-serif; letter-spacing: 0; }
+.fw-steps { padding-left: 20px; line-height: 1.5; } .fw-conn { display: flex; gap: 8px; margin: 12px 0; } .fw-conn input { flex: 1; min-width: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: 10px 12px; font-size: 16px; }
