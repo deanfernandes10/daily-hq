@@ -1,5 +1,5 @@
 // Daily HQ private beta gate. Runs before the app: only a valid, unexpired invite code loads Daily HQ.
-const VERSION = "Beta 0.59 · Dec 19, 2026";
+const VERSION = "Beta 0.60 · Dec 19, 2026";
 const KEY = "dailyhq.beta";
 const DAY = 86400e3;
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };

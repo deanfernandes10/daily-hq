@@ -4845,13 +4845,13 @@ function launchItems() {
   const items = [
     ["myday", "My Day", "list-checks", "#f59e0b", view("myday")],
     ["sports", "Sports", "trophy", "#22c27a", view("sports"), live ? `<i class="ln-n live">${live}</i>` : ""],
-    ["news", "News", "newspaper", "#3b82f6", view("news")],
+    ...(jobsOn() ? [["exec", "Exec Search", "briefcase", "#6366f1", { href: EXEC_URL }, jobs.d?.followUpCount ? sum(jobs.d.followUpCount) : ""]] : [["news", "News", "newspaper", "#3b82f6", view("news")]]),
     ["weather", "Weather", "cloud-sun", "#0ea5e9", view("weather"), (data.weather || []).some((w) => w.alerts?.length) ? `<i class="ln-n warn">!</i>` : ""],
     ["todos", "To-dos", "square-check", "#eab308", { act: "data-todo-open" }, sum(openT)],
     ["calendar", "Calendar", "calendar-days", "#ec4899", view("calendar")],
     ["streaming", "Watch at home", "clapperboard", "#4aa8ff", { href: fwLink("home") }],
     ["theatres", "In theatres", "ticket", "#f5b84b", { href: fwLink("theatres") }],
-    ...(jobsOn() ? [["jobs", "Job search", "briefcase", "#6366f1", view("myday"), jobs.d?.followUpCount ? sum(jobs.d.followUpCount) : ""]] : []),
+    ...(jobsOn() ? [["news", "News", "newspaper", "#3b82f6", view("news")]] : []),
     ["markets", "Markets", "trending-up", "#22c27a", view("markets")],
     ["nearby", "Nearby", "compass", "#14b8a6", view("nearby")],
     ["brief", "Brief", "sparkles", "#f97316", view("brief")],
@@ -6625,7 +6625,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v59";
+const APP_BUILD = "dhq-shell-v60";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
