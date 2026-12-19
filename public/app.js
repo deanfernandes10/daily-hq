@@ -1020,6 +1020,65 @@ function toggleVoice(id) {
   voiceCheck(); renderSports();
   const vb = $("#modal:not([hidden]) [data-gvoice]"); if (vb) vb.outerHTML = voiceBtn(f.e, true);
 }
+// ---------- Where to watch: turn TV/streaming network names into links that open the right app
+const WATCH_APPS = [
+  [/^(ESPN\+?|ESPN2|ESPNU|ESPNEWS|ESPN Deportes|ABC|SECN\+?|SEC Network|ACCN|ACC Network|ACCNX|LHN)$/i, "ESPN", "https://www.espn.com/watch/"],
+  [/^(FOX|FS1|FS2|BTN|Big Ten Network|FOX Deportes|Fox Sports)$/i, "FOX Sports", "https://www.foxsports.com/live"],
+  [/^(Fox One)$/i, "Fox One", "https://www.foxone.com/"],
+  [/^(CBS|Paramount\+|CBS Sports App)$/i, "Paramount+", "https://www.paramountplus.com/live-tv/"],
+  [/^(CBSSN|CBS Sports Network|CBS Sports HQ)$/i, "CBS Sports", "https://www.cbssports.com/watch/"],
+  [/^(NBC|Peacock|USA Net|USA Network|NBCSN|NBC Sports|Telemundo|Universo)$/i, "Peacock", "https://www.peacocktv.com/sports"],
+  [/^(TNT|TBS|truTV|Max|HBO Max|TNT Sports)$/i, "HBO Max", "https://www.hbomax.com/sports"],
+  [/^(Prime Video|Amazon Prime Video|Prime|Amazon)$/i, "Prime Video", "https://www.primevideo.com/"],
+  [/^(Apple TV\+?|Apple TV|MLS Season Pass|MLS Season Pass on Apple TV)$/i, "Apple TV", "https://tv.apple.com/"],
+  [/^(Netflix)$/i, "Netflix", "https://www.netflix.com/"],
+  [/^(YouTube|YouTube TV)$/i, "YouTube", "https://www.youtube.com/"],
+  [/^(NFL Net|NFL Network|NFL\+|NFL Sunday Ticket)$/i, "NFL+", "https://www.nfl.com/plus/"],
+  [/^(NBA TV|NBA League Pass)$/i, "NBA App", "https://www.nba.com/watch"],
+  [/^(NHL Network|NHL Net|NHL\.TV|ESPN\+\/Hulu)$/i, "NHL", "https://www.nhl.com/info/how-to-watch"],
+  [/^(MLB Network|MLB Net|MLB\.TV|MLB\.tv)$/i, "MLB.TV", "https://www.mlb.com/tv"],
+  [/^(TSN\d?|TSN\+|CTV|CTV2|TSN Direct)$/i, "TSN", "https://www.tsn.ca/live"],
+  [/^(SN|SN1|SN360|SNE|SNO|SNP|SNW|SN NOW|Sportsnet.*|Citytv|CITY|Sportsnet\+)$/i, "Sportsnet+", "https://watch.sportsnet.ca/"],
+  [/^(TVA Sports\d?|TVAS\d?)$/i, "TVA Sports", "https://www.tvasports.ca/"],
+  [/^(RDS\d?|RDS Info)$/i, "RDS", "https://www.rds.ca/"],
+  [/^(DAZN)$/i, "DAZN", "https://www.dazn.com/"],
+  [/^(MSG|MSG\+|MSGSN|MSG2|MSG Sportsnet|Gotham|Gotham Sports|YES|YES Network)$/i, "Gotham Sports", "https://www.gothamsports.com/"],
+  [/^(NESN|NESN\+|NESN 360)$/i, "NESN 360", "https://nesn.com/360/"],
+  [/^(FanDuel SN.*|FDSN.*|Bally Sports.*|BSN.*)$/i, "FanDuel Sports Network", "https://www.fanduelsportsnetwork.com/"],
+  [/^(Victory\+|Victory)$/i, "Victory+", "https://www.victoryplus.com/"],
+  [/^(Monumental Sports Network|MNMT)$/i, "Monumental+", "https://www.monumentalsportsnetwork.com/"],
+  [/^(NBC Sports .+|NBCS.+)$/i, "NBC Sports app", "https://www.nbcsports.com/watch"],
+];
+function watchLinks(nets) {
+  const out = [], seen = new Set();
+  for (const raw of nets || []) {
+    for (const n of String(raw).split(/\s*[,/]\s*(?=[A-Z])/)) {
+      const name = n.trim(); if (!name) continue;
+      const hit = WATCH_APPS.find(([re]) => re.test(name));
+      const app = hit ? hit[1] : name, key = app.toLowerCase();
+      if (seen.has(key)) continue; seen.add(key);
+      out.push({ net: name, app, url: hit ? hit[2] : "" });
+    }
+  }
+  return out;
+}
+const watchSearch = (title) => `https://www.google.com/search?q=${encodeURIComponent(`where to watch ${title} live`)}`;
+// small tappable chips for a game card
+function watchChips(nets, max = 4) {
+  return watchLinks(nets).slice(0, max).map((w) => w.url
+    ? `<a class="watch-chip" href="${esc(w.url)}" target="_blank" rel="noopener" title="Watch on ${esc(w.app)}">${ic("play", "xs")}${esc(w.net)}</a>`
+    : `<span class="watch-chip off">${esc(w.net)}</span>`).join("");
+}
+// full "Where to watch" block for the game detail sheet
+function watchBlock(nets, title, state) {
+  if (state === "post") return "";
+  const list = watchLinks(nets);
+  const rows = list.map((w) => w.url
+    ? `<a class="watch-row" href="${esc(w.url)}" target="_blank" rel="noopener"><span class="watch-ic">${ic("play")}</span><span><b>${esc(w.app)}</b>${w.app !== w.net ? `<small>on ${esc(w.net)}</small>` : ""}</span>${ic("external-link", "xs")}</a>`
+    : `<a class="watch-row" href="${esc(watchSearch(`${w.net} ${title}`))}" target="_blank" rel="noopener"><span class="watch-ic">${ic("tv")}</span><span><b>${esc(w.net)}</b><small>TV channel · find a stream</small></span>${ic("external-link", "xs")}</a>`).join("");
+  return `<h4 class="gd-h">${state === "in" ? "Watch live now" : "Where to watch"}</h4><div class="watch-list">${rows || `<p class="hint">No TV or streaming listed yet.</p>`}<a class="watch-row find" href="${esc(watchSearch(title))}" target="_blank" rel="noopener"><span class="watch-ic">${ic("search")}</span><span><b>Find more ways to watch</b><small>Search for streams and channels</small></span>${ic("external-link", "xs")}</a></div><p class="hint watch-note">Opens the app if it's on your phone. Some need a subscription or TV provider sign-in.</p>`;
+}
+
 function gameHTML(e, watched) {
   const teams = [...e.teams].sort((a, b) => (a.homeAway === "away" ? 0 : 1) - (b.homeAway === "away" ? 0 : 1));
   const pill =
@@ -1038,7 +1097,7 @@ function gameHTML(e, watched) {
     })
     .join("");
   const meta = [];
-  if (e.broadcasts?.length) meta.push(`<span class="tv">${ic("tv")}${esc(e.broadcasts.slice(0, 4).join(", "))}</span>`);
+  if (e.broadcasts?.length) meta.push(e.state === "post" ? `<span class="tv">${ic("tv")}${esc(e.broadcasts.slice(0, 4).join(", "))}</span>` : `<span class="watch-chips">${e.state === "in" ? `<b class="watch-live">Watch:</b>` : ""}${watchChips(e.broadcasts)}</span>`);
   if (e.state === "pre" && e.venue) meta.push(esc(e.venue));
   if (e.state === "pre" && e.odds && cfg.sports.odds !== false) meta.push(`<span class="odds" title="Betting line">${esc(e.odds.details)}${e.odds.ou != null ? ` · O/U ${esc(e.odds.ou)}` : ""}</span>`);
   if (e.note) meta.push(esc(e.note));
@@ -3250,6 +3309,7 @@ function gameDetailHTML(d, path, id) {
   const leaders = (d.leaders || []).map((tl) => `<div class="gd-lcol"><div class="gd-lteam">${logo(byId[String(tl.team?.id)] || { team: tl.team }, "gd-mini")}<b>${esc(tl.team?.abbreviation || "")}</b></div>${(tl.leaders || []).slice(0, 3).map((c) => { const L = c.leaders?.[0]; if (!L) return ""; return `<div class="gd-ldr">${L.athlete?.headshot?.href ? `<img src="${esc(L.athlete.headshot.href)}" alt="" loading="lazy">` : `<span class="gd-hs"></span>`}<span><small>${esc(c.displayName || c.name || "")}</small><b>${esc(L.athlete?.shortName || L.athlete?.displayName || "")}</b><em>${esc(L.displayValue || "")}</em></span></div>`; }).join("")}</div>`).join("");
   const info = d.gameInfo || {};
   const nets = [...new Set((comp.broadcasts || []).map((b) => b.media?.shortName || b.names?.join(", ")).filter(Boolean))];
+  const watchHTML = watchBlock(nets.length ? nets : [...new Set((comp.geoBroadcasts || []).map((g) => g?.media?.shortName).filter(Boolean))], `${away?.team?.displayName || ""} vs ${home?.team?.displayName || ""}`, st.state);
   const pick = d.pickcenter?.[0] || d.odds?.[0];
   const odds = cfg.sports.odds !== false && pick?.details ? `<div class="gd-kv"><span>Line</span><b>${esc(pick.details)}</b></div>${pick.overUnder != null ? `<div class="gd-kv"><span>Over/under</span><b>${esc(pick.overUnder)}</b></div>` : ""}` : "";
   const infoHTML = `<h4 class="gd-h">Game info</h4><div class="gd-info">${info.venue?.fullName ? `<div class="gd-kv"><span>Venue</span><b>${esc(info.venue.fullName)}${info.venue.address?.city ? ` · ${esc(info.venue.address.city)}${info.venue.address.state ? `, ${esc(info.venue.address.state)}` : ""}` : ""}</b></div>` : ""}${nets.length ? `<div class="gd-kv"><span>TV</span><b>${esc(nets.join(", "))}</b></div>` : ""}${info.attendance ? `<div class="gd-kv"><span>Attendance</span><b>${Number(info.attendance).toLocaleString()}</b></div>` : ""}${odds}${(info.officials || []).length ? `<div class="gd-kv"><span>Officials</span><b>${esc(info.officials.slice(0, 4).map((o) => o.displayName || o.fullName).join(", "))}</b></div>` : ""}</div>`;
@@ -3261,7 +3321,7 @@ function gameDetailHTML(d, path, id) {
     const last = live && plays.length ? plays[plays.length - 1] : null;
     body = (last ? `<div class="gd-last"><small>Last play</small>${playRow(last).replace(/^<li[^>]*>|<\/li>$/g, "")}</div>` : "") + line + wpHTML +
       (scoring.length ? `<h4 class="gd-h">Scoring summary</h4><ol class="gd-plays">${scoring.map(playRow).join("")}</ol>` : "") +
-      (leaders ? `<h4 class="gd-h">${pre ? "Players to watch" : "Game leaders"}</h4><div class="gd-leaders">${leaders}</div>` : "") + recap + vidHTML + infoHTML;
+      watchHTML + (leaders ? `<h4 class="gd-h">${pre ? "Players to watch" : "Game leaders"}</h4><div class="gd-leaders">${leaders}</div>` : "") + recap + vidHTML + infoHTML;
   } else if (gdState.tab === "box") {
     const pl = d.boxscore?.players || [];
     if (!pl.length) body = `<div class="empty">The box score isn't available for this game.</div>`;
@@ -6106,7 +6166,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v51";
+const APP_BUILD = "dhq-shell-v52";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
