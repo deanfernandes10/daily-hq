@@ -4524,6 +4524,11 @@ function renderMore() {
   $("#more").innerHTML = `
     <h3>Go to</h3>
     <div class="more-secs">
+      <button class="more-sec" data-more-view="weather"><span class="ms-ic" style="--c:#0ea5e9">${ic("cloud-sun")}</span><span><b>Weather</b><small>Forecasts, radar and alerts</small></span>${ic("chevron-right", "xs")}</button>
+      <button class="more-sec" data-more-view="nearby"><span class="ms-ic" style="--c:#14b8a6">${ic("compass")}</span><span><b>Nearby</b><small>Restaurants and things to do</small></span>${ic("chevron-right", "xs")}</button>
+      <a class="more-sec" href="${fwLink("home")}" target="_blank" rel="noopener"><span class="ms-ic" style="--c:#4aa8ff">${ic("clapperboard")}</span><span><b>Family Watch · at home</b><small>Streaming lists, picks, new to stream</small></span>${ic("external-link", "xs")}</a>
+      <a class="more-sec" href="${fwLink("theatres")}" target="_blank" rel="noopener"><span class="ms-ic" style="--c:#f5b84b">${ic("ticket")}</span><span><b>Family Watch · in theatres</b><small>Now playing and showtimes</small></span>${ic("external-link", "xs")}</a>
+      <button class="more-sec" data-pkg-open><span class="ms-ic" style="--c:#a16207">${ic("package")}</span><span><b>Packages</b><small>${pkgList().length ? `${pkgList().length} on the way` : "Track deliveries"}</small></span>${ic("chevron-right", "xs")}</button>
       <button class="more-sec" data-more-view="calendar"><span class="ms-ic" style="--c:#ec4899">${ic("calendar-days")}</span><span><b>Calendar</b><small>Today and the next two days</small></span>${ic("chevron-right", "xs")}</button>
       ${appsByGroup().map((x) => `<button class="more-sec" data-appgroup="${x.g}"><span class="ms-ic" style="--c:${x.color}">${ic(x.icon)}</span><span><b>${esc(x.name)}</b><small>${esc(x.apps.slice(0, 3).map((a) => a.name).join(", "))}${x.apps.length > 3 ? ` +${x.apps.length - 3}` : ""}</small></span>${ic("chevron-right", "xs")}</button>`).join("")}
       ${cfg.homeStyle !== "full" && (cfg.apps || []).length ? `<button class="more-sec" data-allapps><span class="ms-ic" style="--c:#6366f1">${ic("layout-grid")}</span><span><b>Your apps</b><small>${(cfg.apps || []).length} shortcuts</small></span>${ic("chevron-right", "xs")}</button>` : ""}
@@ -4612,6 +4617,7 @@ function setView(v) {
   if (v === "home") { hideBackPill(); queueToday(); if (nb.items) setTimeout(renderNearby, 0); }
   document.body.dataset.view = v;
   if (v === "nearby") loadNearby();
+  if (v === "myday") { renderMyDay(); loadJobs(); }
   $$("#tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
   scrollTo({ top: 0 });
 }
@@ -4620,7 +4626,8 @@ function updateBadges() {
   const liveMine = data.sports.reduce((n, r) => n + (r.events || []).filter((e) => e.state === "in" && isMine(r.L, e)).length, 0);
   const b1 = $("#tb-sports"); b1.hidden = !liveMine; b1.textContent = liveMine || "";
   const alerts = data.weather.some((w) => w.alerts?.length);
-  $("#tb-weather").hidden = !alerts;
+  if ($("#tb-weather")) $("#tb-weather").hidden = !alerts;
+  const md = $("#tb-myday"); if (md) { const n = todoList().filter((t) => !t.done && t.due && new Date(t.due) < sod(plusDays(new Date(), 1))).length; md.hidden = !n; md.textContent = n || ""; }
   const fresh = Object.values(data.news).reduce((n, d) => n + d.items.filter((i) => i.ts > prevVisit).length, 0);
   const b3 = $("#tb-news"); b3.hidden = !fresh; b3.textContent = fresh > 99 ? "99+" : fresh || "";
   const now = new Date(), left = (data.calendar?.events || []).filter((e) => !e.allDay && e.end > now && sameDay(e.start, now)).length;
@@ -4711,6 +4718,8 @@ const W_TYPES = {
   brief: { name: "Brief", icon: "sparkles", sizes: ["m", "l"], desc: "Your daily brief" },
   upnext: { name: "Up next", icon: "list-checks", sizes: ["m", "l"], desc: "Meetings, games, to-dos and weather in time order" },
   todos: { name: "To-dos", icon: "square-check", sizes: ["s", "m", "l"], desc: "Your to-do list and reminders" },
+  jobs: { name: "Job search", icon: "briefcase", sizes: ["m", "l"], desc: "Interviews and follow-ups from Executive Search", owner: true },
+  watch: { name: "Family Watch", icon: "clapperboard", sizes: ["m"], desc: "Jump to streaming at home or movies in theatres" },
 };
 const W_STARTER = [["upnext", "l"], ["weather", "m"], ["teams", "l"], ["calendar", "s"], ["markets", "s"], ["news", "l"], ["nearby", "m"], ["apps", "s"]];
 const wid = () => Math.random().toString(36).slice(2, 8);
@@ -4744,7 +4753,7 @@ function openTodos() {
     <div class="td-full">${open.map(todoRow).join("") || `<div class="w-muted">Nothing to do 🎉</div>`}</div>
     ${done.length ? `<details class="td-donegrp"><summary>Done (${done.length})</summary>${done.slice(0, 30).map(todoRow).join("")}<button class="btn sm" data-todo-clear>Clear done</button></details>` : ""}`);
 }
-function rerenderTodos() { queueToday(); if (!$("#modal").hidden && $("#modal .td-full")) openTodos(); }
+function rerenderTodos() { queueToday(); if (document.body.dataset.view === "myday") renderMyDay(); if (!$("#modal").hidden && $("#modal .td-full")) openTodos(); clearTimeout(rerenderTodos.t); rerenderTodos.t = setTimeout(() => briefSync(true), 4000); }
 function checkTodos() {
   const now = Date.now();
   let changed = false;
@@ -4758,6 +4767,146 @@ function checkTodos() {
 }
 setInterval(checkTodos, 30e3);
 setTimeout(checkTodos, 4000);
+
+
+// ---------- Family Watch (separate app): straight to streaming or theatres
+const FW_URL = "https://dean-family-watch.netlify.app";
+const fwLink = (mode) => `${FW_URL}/#${mode === "theatres" ? "theatres" : "streaming"}`;
+
+// ---------- Job search (read-only summary from Executive Search; owner only)
+const EXEC_URL = "https://dean-executive-search.netlify.app";
+const jobs = { d: null, err: "", at: 0, loading: false };
+const jobsOn = () => !!(BETA && BETA.owner);
+async function loadJobs(force = false) {
+  if (!jobsOn() || jobs.loading || (!force && Date.now() - jobs.at < 5 * 60e3)) return;
+  jobs.loading = true;
+  try {
+    const r = await fetch("/api/jobsearch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: BETA.code, refresh: force }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error === "not_connected" ? "Not connected yet" : d.error || "Couldn't load");
+    jobs.d = d; jobs.err = ""; jobs.at = Date.now();
+  } catch (e) { jobs.err = e.message || "Couldn't load"; jobs.at = Date.now(); }
+  jobs.loading = false;
+  queueToday(); if (document.body.dataset.view === "myday") renderMyDay();
+}
+const jobDay = (iso) => { const d = new Date(`${iso}T12:00`); return sameDay(d, new Date()) ? "Today" : sameDay(d, plusDays(new Date(), 1)) ? "Tomorrow" : d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }); };
+function jobCardHTML(compact = false) {
+  if (!jobsOn()) return "";
+  loadJobs();
+  const d = jobs.d;
+  const head = `<div class="jb-h"><span class="jb-ic">${ic("briefcase", "xs")}</span><b>Job search</b>${d ? `<small>${d.active} active${d.interviewing ? ` · ${d.interviewing} interviewing` : ""}</small>` : ""}<a class="jb-open" href="${EXEC_URL}" target="_blank" rel="noopener">Open ${ic("external-link", "xs")}</a></div>`;
+  if (!d) return `<div class="jb">${head}<div class="w-muted">${jobs.err ? esc(jobs.err) : "Loading…"}</div></div>`;
+  const iv = (d.interviews || []).slice(0, compact ? 2 : 4).map((m) => `<a class="jb-row iv" href="${esc(m.meetingUrl || EXEC_URL)}" target="_blank" rel="noopener"><span class="jb-when">${esc(jobDay(m.date))}${m.time ? `<em>${esc(m.time)}</em>` : ""}</span><span class="jb-t"><b>${esc(m.company)}</b><small>${esc([m.round || "Interview", m.title].filter(Boolean).join(" · "))}</small></span></a>`).join("");
+  const fu = (d.followUps || []).slice(0, compact ? 3 : 6).map((t) => `<a class="jb-row ${t.overdue ? "late" : ""}" href="${EXEC_URL}" target="_blank" rel="noopener"><span class="jb-when">${t.overdue ? "Overdue" : esc(jobDay(t.due))}</span><span class="jb-t"><b>${esc(t.label)}</b>${t.detail ? `<small>${esc(t.detail)}</small>` : ""}</span></a>`).join("");
+  return `<div class="jb">${head}${iv ? `<div class="jb-sub">Interviews</div>${iv}` : ""}${fu ? `<div class="jb-sub">Follow-ups${d.followUpCount > (compact ? 3 : 6) ? ` <small>(${d.followUpCount})</small>` : ""}</div>${fu}` : ""}${!iv && !fu ? `<div class="w-muted">No interviews or follow-ups this week.</div>` : ""}</div>`;
+}
+
+// ---------- Packages: paste a tracking number, tap to track with the carrier
+const pkgList = () => (cfg.packages ||= []);
+function carrierOf(n) {
+  const x = n.replace(/\s+/g, "").toUpperCase();
+  if (/^1Z[0-9A-Z]{16}$/.test(x)) return "UPS";
+  if (/^TBA\d{9,}$/.test(x)) return "Amazon";
+  if (/^[A-Z]{2}\d{9}CA$/.test(x) || /^\d{16}$/.test(x)) return "Canada Post";
+  if (/^(94|93|92|95|82)\d{18,24}$/.test(x) || /^[A-Z]{2}\d{9}US$/.test(x)) return "USPS";
+  if (/^(\d{12}|\d{15}|\d{20})$/.test(x)) return "FedEx";
+  if (/^\d{10,11}$/.test(x)) return "DHL";
+  if (/^\d{22}$/.test(x)) return "USPS";
+  return "";
+}
+function trackUrl(pk) {
+  const n = encodeURIComponent(pk.num.replace(/\s+/g, ""));
+  return ({ UPS: `https://www.ups.com/track?tracknum=${n}`, USPS: `https://tools.usps.com/go/TrackConfirmAction?tLabels=${n}`, FedEx: `https://www.fedex.com/fedextrack/?trknbr=${n}`, DHL: `https://www.dhl.com/us-en/home/tracking.html?tracking-id=${n}`, "Canada Post": `https://www.canadapost-postescanada.ca/track-reperage/en#/search?searchFor=${n}`, Amazon: "https://www.amazon.com/gp/your-account/order-history" })[pk.carrier] || `https://www.google.com/search?q=${encodeURIComponent(`track package ${pk.num}`)}`;
+}
+const pkgRow = (pk) => `<div class="pk-row"><a class="pk-main" href="${esc(trackUrl(pk))}" target="_blank" rel="noopener"><span class="pk-ic">📦</span><span class="pk-t"><b>${esc(pk.label || pk.carrier || "Package")}</b><small>${esc([pk.carrier || "Carrier unknown", pk.num].join(" · "))}</small></span><span class="pk-go">Track ${ic("external-link", "xs")}</span></a><button class="td-x" data-pkg-del="${pk.id}" aria-label="Delivered — remove">${ic("check", "xs")}</button></div>`;
+function packagesHTML() {
+  return `<form class="pk-add" data-pkg-add><input name="num" placeholder="Tracking number" autocomplete="off" autocapitalize="characters"><input name="label" placeholder="What is it? (optional)" autocomplete="off"><button class="btn primary">Add</button></form>
+    ${pkgList().map(pkgRow).join("") || `<p class="hint">Paste a UPS, FedEx, USPS, DHL, Canada Post or Amazon tracking number. Tap a package to see where it is; tap ✓ when it arrives.</p>`}`;
+}
+function openPackages() { openModal(`📦 Packages`, packagesHTML()); }
+
+// ---------- Home launcher: one tap to every section, old and new
+function launchItems() {
+  const view = (v) => ({ act: `data-launch-view="${v}"` }), sum = (n) => (n ? `<i class="ln-n">${n}</i>` : "");
+  const openT = todoList().filter((t) => !t.done).length, live = (data.sports || []).reduce((n, r) => n + (r.events || []).filter((e) => e.state === "in" && isMine(r.L, e)).length, 0);
+  const items = [
+    ["myday", "My Day", "list-checks", "#f59e0b", view("myday")],
+    ["sports", "Sports", "trophy", "#22c27a", view("sports"), live ? `<i class="ln-n live">${live}</i>` : ""],
+    ["news", "News", "newspaper", "#3b82f6", view("news")],
+    ["weather", "Weather", "cloud-sun", "#0ea5e9", view("weather"), (data.weather || []).some((w) => w.alerts?.length) ? `<i class="ln-n warn">!</i>` : ""],
+    ["todos", "To-dos", "square-check", "#eab308", { act: "data-todo-open" }, sum(openT)],
+    ["calendar", "Calendar", "calendar-days", "#ec4899", view("calendar")],
+    ["streaming", "Watch at home", "clapperboard", "#4aa8ff", { href: fwLink("home") }],
+    ["theatres", "In theatres", "ticket", "#f5b84b", { href: fwLink("theatres") }],
+    ...(jobsOn() ? [["jobs", "Job search", "briefcase", "#6366f1", view("myday"), jobs.d?.followUpCount ? sum(jobs.d.followUpCount) : ""]] : []),
+    ["markets", "Markets", "trending-up", "#22c27a", view("markets")],
+    ["nearby", "Nearby", "compass", "#14b8a6", view("nearby")],
+    ["brief", "Brief", "sparkles", "#f97316", view("brief")],
+    ["packages", "Packages", "package", "#a16207", { act: "data-pkg-open" }, sum(pkgList().length)],
+    ...appsByGroup().map((x) => [`ag-${x.g}`, x.name.replace(" & delivery", "").replace(" & fitness", ""), x.icon, x.color, { act: `data-appgroup="${x.g}"` }]),
+    ["apps", "All apps", "layout-grid", "#64748b", { act: "data-allapps" }],
+  ];
+  return items;
+}
+function launcherHTML() {
+  const items = launchItems(), all = !!cfg.launchAll, n = 8;
+  const tile = ([id, label, icon, color, a, badge = ""]) => a.href
+    ? `<a class="ln" href="${esc(a.href)}" target="_blank" rel="noopener"><span class="ln-ic" style="--c:${color}">${ic(icon)}${badge}</span><span>${esc(label)}</span></a>`
+    : `<button class="ln" ${a.act}><span class="ln-ic" style="--c:${color}">${ic(icon)}${badge}</span><span>${esc(label)}</span></button>`;
+  return `<div class="launch">${items.slice(0, all ? items.length : n - 1).map(tile).join("")}${items.length > n || all ? `<button class="ln" data-launch-more><span class="ln-ic more">${ic(all ? "chevron-up" : "layout-grid")}</span><span>${all ? "Less" : "All sections"}</span></button>` : ""}</div>`;
+}
+
+// ---------- My Day tab: timeline, to-dos, job search, packages
+function renderMyDay() {
+  const box = $("#myday");
+  if (!box) return;
+  const items = upNextItems();
+  const now = new Date();
+  box.innerHTML = `<div class="md-h"><div><small>${esc(now.toLocaleDateString([], { weekday: "long" }))}</small><b>${esc(now.toLocaleDateString([], { month: "long", day: "numeric" }))}</b></div><button class="btn sm" data-launch-view="calendar">${ic("calendar-days", "xs")} Full calendar</button></div>
+    <section class="md-card wun"><div class="md-t">${ic("list-checks", "xs")} Up next</div>${items.length ? `<div class="un-list">${items.map(upNextRow).join("")}</div>` : `<div class="w-muted">Nothing coming up.</div>`}</section>
+    <section class="md-card wtd"><div class="md-t">${ic("square-check", "xs")} To-dos <button class="mini-btn" data-todo-open>All</button></div><form class="td-add" data-todo-add><input name="t" placeholder="Add a to-do… e.g. Call Jen at 4pm" autocomplete="off" enterkeyhint="done"><button aria-label="Add">${ic("plus", "xs")}</button></form>${todoList().filter((t) => !t.done).slice(0, 8).map(todoRow).join("") || `<div class="w-muted">All done ✓</div>`}</section>
+    ${jobsOn() ? `<section class="md-card">${jobCardHTML(false)}</section>` : ""}
+    <section class="md-card"><div class="md-t">📦 Packages</div>${packagesHTML()}</section>
+    <section class="md-card md-watch"><div class="md-t">🍿 Family Watch</div><div class="md-fw"><a href="${fwLink("home")}" target="_blank" rel="noopener" class="fw-home"><span>🛋️</span><b>Streaming at home</b><small>Lists, picks, new to stream</small></a><a href="${fwLink("theatres")}" target="_blank" rel="noopener" class="fw-th"><span>🎬</span><b>In theatres</b><small>Now playing & showtimes</small></a></div></section>`;
+}
+
+// ---------- Morning brief notification (server push at a time you pick)
+const briefCfg = () => (cfg.alerts.brief ||= { on: false, time: "07:00" });
+async function briefSub(create) {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) throw new Error("This device can't get notifications. On iPhone, add Daily HQ to your Home Screen and open it from there.");
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub && create) {
+    const { publicKey } = await (await fetch("/api/brief-push")).json();
+    const raw = atob(publicKey.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (publicKey.length % 4)) % 4));
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) });
+  }
+  return sub;
+}
+function briefPrefs() {
+  const c = (cfg.weather.cities || [])[0];
+  return {
+    time: briefCfg().time, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, name: cfg.name || "", units: cfg.units,
+    city: c ? { name: c.name, lat: c.lat, lon: c.lon } : null,
+    teams: cfg.sports.leagues.filter((L) => LEAGUES[L.key] && !LEAGUES[L.key].kind).flatMap((L) => (L.teams || []).map((abbr) => ({ path: LEAGUES[L.key].path, abbr }))),
+    todos: todoList().filter((t) => !t.done && t.due).slice(0, 20).map((t) => ({ text: t.text, due: t.allDay ? dkey(new Date(t.due)) : t.due, allDay: t.allDay })),
+  };
+}
+async function briefSave(create = false) {
+  const sub = await briefSub(create);
+  if (!sub) throw new Error("Notifications aren't set up on this device yet.");
+  const r = await fetch("/api/brief-push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "save", code: BETA?.code || "", sub: sub.toJSON(), prefs: briefPrefs() }) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Couldn't save");
+  store.set(pkey("dhq-brief-sync"), dkey(new Date()));
+}
+async function briefTurnOn() {
+  if ("Notification" in window && Notification.permission !== "granted") { const p = await Notification.requestPermission(); if (p !== "granted") throw new Error("Notifications are blocked for Daily HQ — allow them in your phone's Settings."); }
+  await briefSave(true);
+}
+async function briefTurnOff() { try { const sub = await briefSub(false); if (sub) await fetch("/api/brief-push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "off", endpoint: sub.endpoint }) }); } catch {} }
+// keep the server's copy (teams, city, to-dos) fresh: once a day when the app opens, and after to-do changes
+function briefSync(force = false) { if (!briefCfg().on || !BETA) return; if (!force && store.get(pkey("dhq-brief-sync")) === dkey(new Date())) return; briefSave(false).catch(() => {}); }
+setTimeout(() => briefSync(), 6000);
 
 // ---------- Up next: one timeline of what's coming (calendar, your games, to-dos, weather)
 function upNextItems() {
@@ -4815,7 +4964,8 @@ function widgetList() {
     if (!cfg.widgets.some((w) => w.type === "todos")) cfg.widgets.splice(Math.min(3, cfg.widgets.length), 0, { id: wid(), type: "todos", size: "m" });
     save();
   }
-  return cfg.widgets.filter((w) => W_TYPES[w.type]);
+  if (!cfg.todayV3) { cfg.todayV3 = 1; if (jobsOn() && !cfg.widgets.some((w) => w.type === "jobs")) cfg.widgets.splice(Math.min(2, cfg.widgets.length), 0, { id: wid(), type: "jobs", size: "m" }); if (!cfg.widgets.some((w) => w.type === "watch")) cfg.widgets.push({ id: wid(), type: "watch", size: "m" }); save(); }
+  return cfg.widgets.filter((w) => W_TYPES[w.type] && (!W_TYPES[w.type].owner || jobsOn()));
 }
 let wEdit = false;
 const useWidgets = () => cfg.homeStyle !== "full";
@@ -4945,6 +5095,8 @@ function wInner(w) {
       const items = upNextItems().slice(0, S === "m" ? 4 : 8);
       return `<div class="w-pad wun">${`<div class="w-h">${ic("list-checks", "xs")}<span>Up next</span><small>${esc(new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}</small></div>`}${items.length ? `<div class="un-list">${items.map(upNextRow).join("")}</div>` : `<div class="w-muted">Nothing coming up — enjoy the free time.</div>`}</div>`;
     }
+    case "jobs": return `<div class="w-pad wjb">${jobCardHTML(S === "m")}</div>`;
+    case "watch": return `<div class="w-pad wfw"><div class="w-h">${ic("clapperboard", "xs")}<span>Family Watch</span></div><div class="md-fw"><a href="${fwLink("home")}" target="_blank" rel="noopener" class="fw-home"><span>🛋️</span><b>Streaming at home</b></a><a href="${fwLink("theatres")}" target="_blank" rel="noopener" class="fw-th"><span>🎬</span><b>In theatres</b></a></div></div>`;
     case "todos": {
       const open = todoList().filter((t) => !t.done), n = S === "s" ? 3 : S === "m" ? 5 : 10;
       const add = S !== "s" ? `<form class="td-add" data-todo-add><input name="t" placeholder="Add a to-do… e.g. Call Jen at 4pm" autocomplete="off" enterkeyhint="done"><button aria-label="Add">${ic("plus", "xs")}</button></form>` : "";
@@ -4972,7 +5124,7 @@ function renderToday() {
       <button data-wmove="${w.id}|-1" ${i ? "" : "disabled"} aria-label="Move up">${ic("chevron-up", "xs")}</button><button data-wmove="${w.id}|1" ${i < ws.length - 1 ? "" : "disabled"} aria-label="Move down">${ic("chevron-down", "xs")}</button>
       ${["weather", "team", "news", "apps"].includes(w.type) ? `<button data-wopt="${w.id}" aria-label="Choose">${ic("settings", "xs")}</button>` : ""}</div></div>` : "";
   const goOf = (w) => ({ weather: "weather", teams: "sports", calendar: "calendar", news: "news", markets: "markets", nearby: "nearby", commute: "brief", brief: "brief", apps: "apps" })[w.type] || (w.type === "team" && w.opt ? `team:${w.opt}` : w.type === "team" ? "sports" : "");
-  box.innerHTML = `${wEdit ? "" : `<form class="askbar" data-askhq-form><span class="askbar-ic">${ic("sparkles", "xs")}</span><input name="q" placeholder="Ask HQ… “Where can I watch the Devils?”" autocomplete="off" enterkeyhint="send"><button type="button" class="askbar-mic" data-askhq aria-label="Open HQ Assistant">${ic("mic", "xs")}</button></form>`}<div class="wgrid ${wEdit ? "editing" : ""}">${ws.map((w, i) => `<div class="wdg wdg-${w.size} wt-${w.type}" data-wid="${w.id}" ${goOf(w) ? `data-wgo="${esc(goOf(w))}"` : ""}>${wInner(w)}${ctl(w, i)}</div>`).join("")}</div>
+  box.innerHTML = `${wEdit ? "" : `<form class="askbar" data-askhq-form><span class="askbar-ic">${ic("sparkles", "xs")}</span><input name="q" placeholder="Ask HQ… “Where can I watch the Devils?”" autocomplete="off" enterkeyhint="send"><button type="button" class="askbar-mic" data-askhq aria-label="Open HQ Assistant">${ic("mic", "xs")}</button></form>${launcherHTML()}`}<div class="wgrid ${wEdit ? "editing" : ""}">${ws.map((w, i) => `<div class="wdg wdg-${w.size} wt-${w.type}" data-wid="${w.id}" ${goOf(w) ? `data-wgo="${esc(goOf(w))}"` : ""}>${wInner(w)}${ctl(w, i)}</div>`).join("")}</div>
     <div class="w-foot">${wEdit ? `<button class="btn" data-wadd>${ic("plus", "xs")} Add widget</button><button class="btn primary" data-wedit>Done</button>` : `<button class="btn" data-wedit>${ic("settings", "xs")} Edit Home</button><button class="btn" data-quick="refresh">${ic("refresh-cw", "xs")} Refresh</button>`}</div>`;
   // team widget headlines
   for (const el of box.querySelectorAll("[data-wteam-news]")) {
@@ -5411,6 +5563,12 @@ document.addEventListener("click", async (e) => {
   if (apg && !wEdit) { e.stopPropagation(); openAllApps(apg.dataset.appgroup); return; }
   const aqa = t.closest("[data-app-quickadd]");
   if (aqa) { const [g, name, url, icon] = aqa.dataset.appQuickadd.split("|"); cfg.apps.push({ name, url, icon, group: g }); save(); renderApps(); queueToday(); openAllApps(g); toast(`${name} added to ${appGroupMeta(g)[1]}`); return; }
+  const lv = t.closest("[data-launch-view]");
+  if (lv && !wEdit) { closeModal(); setView(lv.dataset.launchView); return; }
+  if (t.closest("[data-launch-more]")) { cfg.launchAll = !cfg.launchAll; save(); renderToday(); return; }
+  if (t.closest("[data-pkg-open]")) { openPackages(); return; }
+  const pkd = t.closest("[data-pkg-del]");
+  if (pkd) { cfg.packages = pkgList().filter((x) => x.id !== pkd.dataset.pkgDel); save(); if (!$("#modal").hidden && $("#modal [data-pkg-add]")) openPackages(); if (document.body.dataset.view === "myday") renderMyDay(); queueToday(); toast("Marked delivered"); return; }
   const askb = t.closest("[data-askhq]");
   if (askb) { asToggle(true); asMic(); return; }
   if (t.closest("[data-voiceoff]")) { cfg.voiceGames = {}; save(); try { speechSynthesis.cancel(); } catch {} voiceWake(false); toast("Voice alerts off"); renderSports(); renderSettings?.(); return; }
@@ -5748,6 +5906,8 @@ document.addEventListener("toggle", (e) => {
   save();
 }, true);
 document.addEventListener("submit", (e) => {
+  const pka = e.target.closest("[data-pkg-add]");
+  if (pka) { e.preventDefault(); const num = pka.num.value.trim(); if (!num) return; pkgList().unshift({ id: wid(), num, label: pka.label.value.trim(), carrier: carrierOf(num), at: Date.now() }); save(); if (!$("#modal").hidden && $("#modal [data-pkg-add]")) openPackages(); if (document.body.dataset.view === "myday") renderMyDay(); queueToday(); toast("Package added"); return; }
   const tda = e.target.closest("[data-todo-add]");
   if (tda) { e.preventDefault(); const v = tda.t.value.trim(); if (!v) return; const it = addTodo(v); tda.t.value = ""; if (it) { rerenderTodos(); toast(it.due ? `Added — I'll remind you ${todoDue(it)}` : "Added to your to-dos"); } return; }
   const ask = e.target.closest("[data-askhq-form]");
@@ -6005,6 +6165,10 @@ function setAlerts() {
       : perm === "unsupported" ? `<p class="hint">This browser doesn't support notifications. On iPhone, add Daily HQ to your Home Screen first.</p>`
       : `<button class="btn primary" data-act="notif-on">${ic("bell-ring")} Allow notifications on this device</button>`}
   </div>
+  ${BETA ? alertCat("brief", "sun", "Morning brief", `Every day at ${esc(briefCfg().time)}`, briefCfg().on, `
+    <div class="row"><span class="grow">Send my morning brief as a notification<small style="display:block;color:var(--muted)">Weather, your teams' games and today's to-dos — even when Daily HQ is closed. On iPhone, open Daily HQ from your Home Screen first.</small></span>${sw("al-brief", briefCfg().on)}</div>
+    <div class="row"><span class="grow">Time</span><select data-act="al-briefTime">${Array.from({ length: 34 }, (_, k) => { const m = 5 * 60 + k * 15; const v = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; return `<option value="${v}" ${briefCfg().time === v ? "selected" : ""}>${hm(new Date(2000, 0, 1, Math.floor(m / 60), m % 60))}</option>`; }).join("")}</select></div>
+    ${briefCfg().on ? `<div class="row"><span class="grow">Try it now</span><button class="btn sm" data-act="brief-test">Send test</button></div>` : ""}`) : ""}
   ${alertCat("sports", "trophy", "Sports", "Your teams' games", A.gameStart || A.finals || A.pregame, `
     <div class="row"><span class="grow">30 minutes before a game</span>${sw("al-pregame", A.pregame)}</div>
     <div class="row"><span class="grow">Voice alerts<small style="display:block;color:var(--muted)">Tap ${ic("volume-x", "xs")} on any game to hear its start, scores and final${Object.keys(cfg.voiceGames || {}).length ? ` · on for ${Object.keys(cfg.voiceGames).length} game${Object.keys(cfg.voiceGames).length > 1 ? "s" : ""}` : ""}</small></span>${Object.keys(cfg.voiceGames || {}).length ? `<button class="btn" data-voiceoff>Turn all off</button>` : ""}</div>
@@ -6177,6 +6341,7 @@ $("#drawerBody").addEventListener("click", async (e) => {
       commit("calendar"); break;
     }
     case "cal-del": cfg.calendars.splice(i, 1); commit("calendar"); break;
+    case "brief-test": briefSub(false).then((sub) => sub && fetch("/api/brief-push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "test", code: BETA?.code || "", endpoint: sub.endpoint }) })).then((r) => toast(r && r.ok ? "Sent — check your notifications" : "Couldn't send — turn the brief off and on again")).catch(() => toast("Couldn't send")); break;
     case "notif-on":
       try { const r = await Notification.requestPermission(); toast(r === "granted" ? "Notifications are on" : "Notifications weren't allowed"); setUnread(unreadCount()); } catch { toast("Notifications aren't available here"); }
       renderSettings(); break;
@@ -6305,6 +6470,8 @@ $("#drawerBody").addEventListener("change", (e) => {
     case "cm-arrive": cfg.commute.arrive = a.value || "09:00"; commit(); renderBrief(); break;
     case "al-gameStart": case "al-finals": case "al-weather": case "al-pregame": case "al-rainToday": cfg.alerts[act.slice(3)] = a.checked; commit(); break;
     case "al-eventMins": cfg.alerts.eventMins = +a.value; commit(); break;
+    case "al-brief": { const on = a.checked; (on ? briefTurnOn() : briefTurnOff()).then(() => { briefCfg().on = on; commit(); toast(on ? "Morning brief on — every day at " + hm(new Date(2000, 0, 1, ...briefCfg().time.split(":").map(Number))) : "Morning brief off"); if ($("#drawerBody")) renderSettings?.(); }).catch((err) => { briefCfg().on = false; a.checked = false; commit(); toast(err.message || "Couldn't turn it on"); }); break; }
+    case "al-briefTime": briefCfg().time = a.value; commit(); if (briefCfg().on) briefSave(false).then(() => toast("Brief time saved")).catch((err) => toast(err.message)); break;
     case "app-group": { const ap = cfg.apps[+a.dataset.i]; if (ap) { ap.group = a.value; commit(); renderApps(); } break; }
     case "al-quiet": cfg.alerts.quiet = { from: 22, to: 7, ...(cfg.alerts.quiet || {}), on: a.checked }; commit(); break;
     case "al-qfrom": cfg.alerts.quiet.from = +a.value; commit(); break;
@@ -6445,7 +6612,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v56";
+const APP_BUILD = "dhq-shell-v57";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;

@@ -1,5 +1,5 @@
 // Network-first service worker: makes Daily HQ installable and opens instantly offline with the last shell.
-const CACHE = "dhq-shell-v56";
+const CACHE = "dhq-shell-v57";
 const SHELL = ["/", "/index.html", "/app.js?v=51", "/beta.js", "/styles.css", "/manifest.webmanifest", "/icon.svg?v=2", "/icon-192.png?v=2", "/apple-touch-icon.png?v=2"];
 
 self.addEventListener("install", (e) => {
@@ -34,4 +34,11 @@ self.addEventListener("notificationclick", (e) => {
       return self.clients.openWindow(url);
     })
   );
+});
+
+// Morning brief and other push notifications from the server
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: "Daily HQ", body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Daily HQ", { body: d.body || "", icon: "/icon-192.png?v=2", badge: "/icon-192.png?v=2", tag: d.tag || undefined, data: { url: d.url || "/" } }));
 });
