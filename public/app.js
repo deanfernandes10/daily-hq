@@ -836,7 +836,7 @@ function trimEvents(d) {
       odds: c.odds?.[0]?.details ? { details: c.odds[0].details, ou: c.odds[0].overUnder ?? null } : null,
       link: e.links?.find((l) => (l.rel || []).includes("summary"))?.href || e.links?.[0]?.href,
       teams: (c.competitors || []).map((t) => ({
-        abbr: t.team?.abbreviation, name: t.team?.shortDisplayName || t.team?.displayName, logo: t.team?.logo,
+        abbr: t.team?.abbreviation, name: t.team?.shortDisplayName || t.team?.displayName, full: t.team?.displayName, loc: t.team?.location, logo: t.team?.logo,
         score: espnScore(t.score), homeAway: t.homeAway, winner: !!t.winner, record: t.records?.[0]?.summary,
       })),
     };
@@ -6277,7 +6277,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v54";
+const APP_BUILD = "dhq-shell-v55";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
@@ -6310,7 +6310,7 @@ setInterval(() => !document.hidden && checkForUpdate(false), 30 * 60e3);
 // Like Alex in Executive Search: launcher bubble, chat, suggestions, task cards and confirm-before-change.
 // It understands everyday phrasing for the things Daily HQ knows about and answers from the data on screen.
 const AS = { open: false, msgs: [], pending: null, speak: store.get(pkey("dhq-as-speak")) === "1", rec: null, listening: false, teamIdx: null };
-const AS_SUGGEST = ["Brief me", "What's on my calendar today?", "Will it rain tomorrow?", "When do my teams play next?", "How are the markets?", "Price of NVDA", "Add lunch with Alex Tue 12:30", "Toronto market", "Mortgage rates", "News about AI", "Follow the Raptors", "Alert me if TSLA drops below 300", "100 USD to CAD", "What can you do?"];
+const AS_SUGGEST = ["Brief me", "What's on my calendar today?", "Will it rain tomorrow?", "When do my teams play next?", "Where can I watch my game?", "How are the markets?", "Price of NVDA", "Add lunch with Alex Tue 12:30", "Toronto market", "Mortgage rates", "News about AI", "Follow the Raptors", "Alert me if TSLA drops below 300", "100 USD to CAD", "What can you do?"];
 
 function asInit() {
   if ($("#asLauncher")) return;
@@ -6468,10 +6468,11 @@ const AS_INTENTS = [
   [/^(open|show|go to|take me to)( the| my)? (scores|sports|weather|news|markets?|calendar|brief|settings|customize|alerts|apps)\b/, (q, m) => asNavigate(m[3])],
   [/\b(\d+(?:[.,]\d+)?)\s*(usd|us dollars?|cad|canadian dollars?|dollars?)\s*(to|in|into)\s*(usd|us dollars?|cad|canadian)\b/, (q, m) => asConvert(m)],
   [/\b(alert|notify|tell) me (if|when) ([a-z.^=-]{1,10}) (goes |drops |falls |rises |gets |is )?(above|over|below|under) \$?(\d+(?:\.\d+)?)/, (q, m) => asPriceAlert(m)],
+  [/\b(what|which) (channel|network|station)\b|\b(where|how) (can|do|to|should) (i|we)? ?(watch|stream|see)\b|\bwatch\b.*\b(game|live|tonight)\b|\bon tv\b|\bwhat channel\b|\bstream(ing)?\b.*\bgame\b/, (q) => asWatch(q)],
   [/^(add|put|schedule|book|remind me|create|new event)\b(?!.*\b(to|on) (my )?(weather|watchlist|ticker|board|markets?)\b)(?!.*\bcity\b)/, (q, m, t) => asAddEvent(t)],
   [/\b(add|follow|track|watch)( the)? (.+?)( to (my )?(teams|sports))?$/, async (q, m) => { if (/\b(weather|city)\b/.test(q)) return asAddCity(q); if (/\b(watchlist|ticker|stock|board|markets?)\b/.test(q)) return asAddStock(q); if (!(await asFollow(m[3]))) await asFallback(q); }],
   [/\b(unfollow|stop following)( the)? (.+)$/, (q, m) => asUnfollow(m[3])],
-  [/\b(calendar|schedule|agenda|meetings?|events?|appointments?|busy|free)\b|\bwhat('s| is| do i have) (on )?(today|tomorrow|this|next)\b/, (q) => asCalendar(q)],
+  [/\b(calendar|schedule|agenda|meetings?|events?|appointments?)\b|\bam i (busy|free)\b|\bwhat('s| is| do i have) (on )?(today|tomorrow|this|next)\b/, (q) => (/\b(nhl|nba|nfl|mlb|pwhl|games?)\b/.test(q) || (/\b(schedule|play|plays)\b/.test(q) && asFindTeams(q).length) ? asSports(q) : asCalendar(q))],
   [/\b(weather|rain|snow|umbrella|jacket|cold|hot|warm|temperature|forecast|sunny|storm|wind|aqi|air quality|uv)\b/, (q) => asWeather(q)],
   [/\b(mortgage|rates?|prime rate|bank of canada|fed rate|stress test)\b(?!.*\bstock\b)/, (q) => asRates(q), { news: true }],
   [/\b(housing|real estate|home prices?|market report|benchmark|listings)\b|\b(\w+) (housing )?market$/, (q, m) => asRealEstate(q), { news: true }],
@@ -6488,7 +6489,7 @@ function asHelp() {
     <ul class="as-list">
       <li><b>Brief me</b> — weather, today's events, your games and markets</li>
       <li><b>Calendar</b> — "What's on tomorrow?", "Next meeting", "Add dentist Nov 12 3pm"</li>
-      <li><b>Sports</b> — "Did my team win?", "When does Toronto play next?", "NHL standings", "Follow the Yankees"</li>
+      <li><b>Sports</b> — "Did my team win?", "When does Toronto play next?", "Where can I watch the Devils?", "NHL standings", "Follow the Yankees"</li>
       <li><b>Weather</b> — "Will it rain tomorrow?", "Weather in Toronto", "Add Ottawa to weather"</li>
       <li><b>Markets</b> — "How are the markets?", "Price of NVDA", "Add AAPL to my watchlist", "Alert me if TSLA drops below 300", "100 USD to CAD"</li>
       <li><b>Real estate</b> — "Toronto market", "Mortgage rates", "Payment on 900k with 20% down"</li>
@@ -6559,6 +6560,7 @@ function asAddEvent(text) {
 function asWeather(q) {
   const ws = (data.weather || []).filter((x) => x.d);
   if (/\badd\b/.test(q) && /\b(weather|city)\b/.test(q)) return asAddCity(q);
+  if (!ws.length && (cfg.weather.cities || []).length) return asSay("The forecast is still loading — ask me again in a few seconds.", { actions: [asOpen("weather")] });
   if (!ws.length) return asSay(`You don't have a weather city yet. Say "Add Chicago to weather", or add your city in Customize → Weather.`);
   const w = ws.find((x) => q.includes(x.c.name.split(",")[0].toLowerCase())) || ws[0];
   const day = asDay(q), i = Math.max(0, Math.round((day - sod(new Date())) / 864e5));
@@ -6606,11 +6608,12 @@ function asGameLine(e) {
 }
 function asGameCard(e, L) { return e.golf || e.cricket || e.list ? "" : gameHTML(e, L.teams || []).replace('class="game', `data-game="${esc(e.id)}" data-path="${esc(LEAGUES[L.key]?.path || "")}" class="game`); }
 function asFindTeams(q) {
-  const words = q.replace(/\b(the|did|do|does|when|what|is|are|was|were|score|play|playing|game|games|next|tonight|today|tomorrow|win|won|lose|lost|beat|match|of|in|my|team|teams|how|last|night|yesterday|time|at|vs|versus|and|against|who)\b/g, " ").replace(/\s+/g, " ").trim();
+  const words = q.replace(/\b(the|did|do|does|when|what|is|are|was|were|score|scores|play|plays|playing|game|games|next|tonight|today|tomorrow|win|won|lose|lost|beat|match|of|in|my|team|teams|how|last|night|yesterday|time|at|vs|versus|and|against|who|schedule|where|can|i|watch|stream|channel|on|tv|it|doing|going|result|results)\b/g, " ").replace(/\s+/g, " ").trim();
   if (!words) return [];
+  const sporty = /\b(play|plays|playing|game|games|score|scores|win|won|lose|lost|beat|next|tonight|schedule|watch|channel|vs|versus|standings?)\b/.test(q); // city names count only in sports questions
   const hits = [];
   for (const { L, events } of data.sports || []) for (const e of events || []) for (const t of e.teams || []) {
-    const names = [t.name, t.abbr, t.full].filter(Boolean).map((x) => x.toLowerCase());
+    const names = [t.name, t.abbr, t.full, sporty && t.loc].filter(Boolean).map((x) => x.toLowerCase());
     if (names.some((n) => n === words || (words.length > 3 && (n.includes(words) || words.includes(n) && n.length > 3)))) hits.push({ e, L, t });
   }
   return hits;
@@ -6629,10 +6632,32 @@ function asSports(q) {
   if (/\b(next|when|tonight|tomorrow|play)\b/.test(q) && !/\b(won|win|lose|lost|beat|score)\b/.test(q)) pick = pool.filter((x) => x.e.state !== "post").sort((a, b) => new Date(a.e.date) - new Date(b.e.date));
   else if (/\b(won|win|lose|lost|beat|last|yesterday|score|result)\b/.test(q)) pick = [...pool.filter((x) => x.e.state === "in"), ...pool.filter((x) => x.e.state === "post").sort((a, b) => new Date(b.e.date) - new Date(a.e.date))];
   else pick = [...pool.filter((x) => x.e.state === "in"), ...pool.filter((x) => x.e.state === "post" && now - new Date(x.e.date) < 36e5 * 36), ...pool.filter((x) => x.e.state === "pre").sort((a, b) => new Date(a.e.date) - new Date(b.e.date))];
-  if (!myQ) { const seen = new Set(); pick = pick.filter((x) => { const k = x.e.teams.find((t) => hits.some((h) => h.t.abbr === t.abbr && h.e.id === x.e.id))?.abbr; if (seen.has(k)) return false; seen.add(k); return true; }); }
+  if (!myQ) { const seen = new Set(); pick = pick.filter((x) => { const k = x.L.key + "|" + x.e.teams.find((t) => hits.some((h) => h.t.abbr === t.abbr && h.e.id === x.e.id))?.abbr; if (seen.has(k)) return false; seen.add(k); return true; }); }
+  if (/\b(tonight|today)\b/.test(q) && !/\b(won|win|lose|lost|beat|score|result)\b/.test(q)) {
+    const today = pick.filter((x) => sameDay(new Date(x.e.date), new Date()) && x.e.state !== "post");
+    if (!today.length) { const nx = pool.filter((x) => x.e.state === "pre").sort((a, b) => new Date(a.e.date) - new Date(b.e.date))[0]; return asSay(`No games ${myQ ? "for your teams " : ""}tonight.${nx ? ` Next up: ${asGameLine(nx.e)}` : ""}`, { cards: nx ? asGameCard(nx.e, nx.L) : "" }); }
+    pick = today;
+  }
+  if (!pick.length && /\b(won|win|lose|lost|beat|score|result)\b/.test(q)) {
+    const nx = pool.filter((x) => x.e.state === "pre").sort((a, b) => new Date(a.e.date) - new Date(b.e.date)).slice(0, 2);
+    if (nx.length) return asSay(`That game hasn't started yet — ${nx.map(({ e }) => asGameLine(e)).join(" ")}`, { cards: nx.map(({ e, L }) => asGameCard(e, L)).join(""), actions: [asOpen("sports", "Open Scores")] });
+  }
   pick = pick.slice(0, myQ ? 4 : 2);
   if (!pick.length) return asSay("No games found for that.");
   asSay(pick.map(({ e }) => asGameLine(e)).join(" "), { cards: pick.map(({ e, L }) => asGameCard(e, L)).join(""), actions: [asOpen("sports", "Open Scores")] });
+}
+function asWatch(q) {
+  const hits = asFindTeams(q);
+  let pool = hits.length ? hits.map(({ e, L }) => ({ e, L })) : asMyGames();
+  pool = pool.filter((x, i, arr) => arr.findIndex((y) => y.e.id === x.e.id) === i && x.e.state !== "post").sort((a, b) => (a.e.state === "in" ? -1 : 0) - (b.e.state === "in" ? -1 : 0) || new Date(a.e.date) - new Date(b.e.date)).slice(0, hits.length ? 2 : 3);
+  if (!pool.length) return asSay(hits.length ? "I don't see an upcoming game for that team this week." : "I don't see any upcoming games for your teams. Ask about a team, like \"Where can I watch the Leafs?\"");
+  const line = ({ e }) => {
+    const nets = watchLinks(e.broadcasts), g = asGameLine(e).replace(/ on [^.]+\.$/, ".");
+    return nets.length ? `${g} Watch on <b>${nets.map((w) => esc(w.url ? w.app : w.net)).join(", ")}</b>.` : `${g} No TV listed yet.`;
+  };
+  const links = pool.flatMap(({ e }) => watchLinks(e.broadcasts)).filter((w, i, a) => w.url && a.findIndex((x) => x.app === w.app) === i).slice(0, 4);
+  asSay(pool.map(line).join("<br>") + (links.length ? `<div class="watch-chips as-watch">${links.map((w) => `<a class="watch-chip" href="${esc(w.url)}" target="_blank" rel="noopener">${ic("play", "xs")}${esc(w.app)}</a>`).join("")}</div><small class="as-hint">Opens the app if it's on your phone.</small>` : ""),
+    { spoken: pool.map(line).join(" "), cards: pool.map(({ e, L }) => asGameCard(e, L)).join("") });
 }
 function asStandings(q) {
   const key = Object.keys(LEAGUES).find((k) => q.includes(k) || q.includes(LEAGUES[k].name.toLowerCase())) || cfg.sports.leagues.find((l) => !LEAGUES[l.key]?.kind)?.key;
@@ -6857,6 +6882,13 @@ async function asFallback(q) {
   }
   if (/^[a-z.]{1,6}$/.test(q)) { const x = await asQuote(q.toUpperCase()).catch(() => null); if (x) return asMarkets(q); }
   if (/^(follow|add) /.test(q) && (await asFollow(q.replace(/^(follow|add) /, "")))) return;
+  const kws = asKeywords(q);
+  if (kws.length && kws.length <= 6) {
+    try {
+      const items = parseFeed(await api(`/api/feed?url=${encodeURIComponent(`https://news.google.com/rss/search?q=${encodeURIComponent(kws.join(" "))}&hl=en-US&gl=US&ceid=US:en`)}`, true), { name: "Google News" }).slice(0, 5);
+      if (items.length) { asSay(`Here's the latest I could find on <b>${esc(kws.join(" "))}</b>:`, { spoken: items.slice(0, 3).map((i) => i.title).join(". "), cards: asNewsCards(items) }); setTimeout(fillArticleImages, 50); return; }
+    } catch {}
+  }
   asSay(`I'm not sure how to help with that yet. I work best with things Daily HQ knows about — your brief, calendar, scores, weather, markets, real estate and news.`, { actions: [{ label: "What can you do?", icon: "sparkles", run: () => asHelp() }] });
 }
 

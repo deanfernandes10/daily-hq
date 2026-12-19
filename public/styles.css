@@ -2091,3 +2091,4 @@ body.drawer-open .as-launcher { display: none; }
 .ev-s-b { display: flex; flex-direction: column; gap: 6px; }
 .ev-game .ev-flag { width: 28px; height: 20px; object-fit: cover; border-radius: 3px; }
 @media (max-width: 420px) { .ev-suggest { flex-wrap: wrap; } .ev-s-b { flex-direction: row; width: 100%; } .ev-s-b .btn { flex: 1; } }
+.as-watch { margin-top: 10px; }
