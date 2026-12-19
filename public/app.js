@@ -625,7 +625,20 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
-const ic = (name, cls = "") => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+// Icons follow Family Watch's style: colourful emoji for things and places; thin line glyphs only for controls (close, arrows, add…)
+const EMOJI = {
+  "list-checks": "📝", "square-check": "✅", "circle-check": "✅", "cloud-rain": "🌧️", "shopping-cart": "🛒", car: "🚗", clapperboard: "🎬", wallet: "💰",
+  "heart-pulse": "💪", package: "📦", house: "🏠", trophy: "🏆", "cloud-sun": "⛅", newspaper: "📰", "trending-up": "📈", "trending-down": "📉",
+  "layout-grid": "🧩", settings: "⚙️", calendar: "📅", "calendar-days": "📅", "calendar-plus": "🗓️", tv: "📺", "triangle-alert": "⚠️", "map-pin": "📍",
+  wind: "💨", droplets: "💧", umbrella: "☂️", sunrise: "🌅", sunset: "🌇", list: "📋", bell: "🔔", "bell-ring": "🔔", "bell-off": "🔕", bookmark: "🔖",
+  "bookmark-check": "🔖", plane: "✈️", users: "👥", "user-plus": "🙋", clock: "🕒", "list-ordered": "🏅", sparkles: "✨", briefcase: "💼", video: "🎥",
+  play: "▶️", mail: "✉️", smartphone: "📱", "building-2": "🏢", flag: "🚩", calculator: "🧮", thermometer: "🌡️", gauge: "⏱️", zap: "⚡", sun: "☀️",
+  cloud: "☁️", map: "🗺️", leaf: "🍃", snowflake: "❄️", star: "⭐", compass: "🧭", utensils: "🍽️", coffee: "☕", wine: "🍷", ticket: "🎟️", trees: "🌳",
+  phone: "📞", globe: "🌐", baby: "👶", moon: "🌙", info: "ℹ️",
+};
+// emoji drawn inside an SVG box, so it scales exactly like the line icons it replaces
+const emo = (ch, cls = "") => `<svg class="ic emo ${cls}" viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="12.5" text-anchor="middle" dominant-baseline="central" font-size="21">${ch}</text></svg>`;
+const ic = (name, cls = "") => EMOJI[name] ? emo(EMOJI[name], cls) : `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const wxSrc = (n) => (window.WX_INLINE && window.WX_INLINE[n]) || `/wx/${n}.svg`;
 const hostName = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 // The publisher's own site for a news item (Google News links point at Google, so use the item's source site)
@@ -6612,7 +6625,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v57";
+const APP_BUILD = "dhq-shell-v58";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
