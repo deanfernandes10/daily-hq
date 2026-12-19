@@ -8,6 +8,7 @@ const LEAGUES = {
   wnba: { name: "WNBA", path: "basketball/wnba", icon: "🏀" },
   ncaam: { name: "Men's College Basketball", path: "basketball/mens-college-basketball", icon: "🏀" },
   nhl: { name: "NHL", path: "hockey/nhl", icon: "🏒" },
+  pwhl: { name: "PWHL", path: "hockey/pwhl", icon: "🏒" },
   mlb: { name: "MLB", path: "baseball/mlb", icon: "⚾" },
   mls: { name: "MLS", path: "soccer/usa.1", icon: "⚽" },
   epl: { name: "Premier League", path: "soccer/eng.1", icon: "⚽" },
@@ -146,6 +147,7 @@ const SUGGESTED_FEEDS = {
     ["Maple Leafs", gnews("Toronto Maple Leafs")],
     ["Rangers", gnews("New York Rangers")],
     ["NHL trades & rumors", gnews("NHL trade")],
+    ["PWHL news", gnews("PWHL")],
     ["Sportsnet NHL", gnews("site:sportsnet.ca NHL")],
   ],
   ai: [
@@ -6275,7 +6277,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v53";
+const APP_BUILD = "dhq-shell-v54";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
