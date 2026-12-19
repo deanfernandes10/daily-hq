@@ -259,6 +259,32 @@ const RIDE_APPS = [
   { name: "Uber Eats", url: "https://www.ubereats.com", icon: "🍔" },
   { name: "DoorDash", url: "https://www.doordash.com", icon: "🥡" },
 ];
+// ---------- App sections: group your app shortcuts (Travel, Entertainment, Shopping…)
+const APP_GROUPS = [
+  ["travel", "Travel", "car", "#0ea5e9"], ["entertainment", "Entertainment", "clapperboard", "#a855f7"], ["shopping", "Shopping", "shopping-cart", "#f59e0b"],
+  ["food", "Food & delivery", "utensils", "#ef4444"], ["money", "Money", "wallet", "#22c27a"], ["work", "Work", "briefcase", "#6366f1"],
+  ["health", "Health & fitness", "heart-pulse", "#ec4899"], ["home", "Home", "house", "#14b8a6"], ["other", "Other", "layout-grid", "#64748b"],
+];
+const APP_CATALOG = {
+  travel: [["Waze", "https://waze.com/ul", "🧭"], ["Google Maps", "https://maps.google.com", "🗺️"], ["Uber", "https://m.uber.com", "🚗"], ["Lyft", "https://ride.lyft.com", "🚕"], ["United Airlines", "https://www.united.com", "✈️"], ["Air Canada", "https://www.aircanada.com", "🍁"], ["Expedia", "https://www.expedia.com", "🧳"], ["Airbnb", "https://www.airbnb.com", "🏠"], ["Booking.com", "https://www.booking.com", "🛏️"], ["Marriott Bonvoy", "https://www.marriott.com", "🏨"], ["FlightAware", "https://www.flightaware.com", "🛫"], ["NJ Transit", "https://www.njtransit.com", "🚆"], ["GasBuddy", "https://www.gasbuddy.com", "⛽"], ["E-ZPass NJ", "https://www.ezpassnj.com", "🛣️"]],
+  entertainment: [["Netflix", "https://www.netflix.com", "🎬"], ["YouTube", "https://www.youtube.com", "▶️"], ["YouTube TV", "https://tv.youtube.com", "📺"], ["Disney+", "https://www.disneyplus.com", "🏰"], ["Prime Video", "https://www.primevideo.com", "📦"], ["HBO Max", "https://www.hbomax.com", "🎞️"], ["Apple TV", "https://tv.apple.com", "🍎"], ["Peacock", "https://www.peacocktv.com", "🦚"], ["Paramount+", "https://www.paramountplus.com", "⛰️"], ["Spotify", "https://open.spotify.com", "🎧"], ["Ticketmaster", "https://www.ticketmaster.com", "🎟️"], ["ESPN", "https://www.espn.com/watch/", "🏈"], ["TSN", "https://www.tsn.ca/live", "🏒"]],
+  shopping: [["Amazon", "https://www.amazon.com", "📦"], ["Walmart", "https://www.walmart.com", "🛒"], ["Costco", "https://www.costco.com", "🏬"], ["Target", "https://www.target.com", "🎯"], ["Best Buy", "https://www.bestbuy.com", "💻"], ["Home Depot", "https://www.homedepot.com", "🔨"], ["eBay", "https://www.ebay.com", "🏷️"], ["Amazon.ca", "https://www.amazon.ca", "🍁"], ["Canadian Tire", "https://www.canadiantire.ca", "🔧"]],
+  food: [["Uber Eats", "https://www.ubereats.com", "🍔"], ["DoorDash", "https://www.doordash.com", "🥡"], ["Instacart", "https://www.instacart.com", "🥕"], ["Grubhub", "https://www.grubhub.com", "🍕"], ["OpenTable", "https://www.opentable.com", "🍽️"], ["Starbucks", "https://www.starbucks.com", "☕"]],
+  money: [["PayPal", "https://www.paypal.com", "💳"], ["Venmo", "https://venmo.com", "💸"], ["Chase", "https://www.chase.com", "🏦"], ["American Express", "https://www.americanexpress.com", "💳"], ["Fidelity", "https://www.fidelity.com", "📈"], ["Wealthsimple", "https://www.wealthsimple.com", "🍁"]],
+  work: [["Executive Search", "https://dean-executive-search.netlify.app", "💼"], ["LinkedIn", "https://www.linkedin.com", "💼"], ["Gmail", "https://mail.google.com", "✉️"], ["Outlook", "https://outlook.office.com", "📧"], ["Google Calendar", "https://calendar.google.com", "📅"], ["Google Drive", "https://drive.google.com", "📁"], ["Zoom", "https://zoom.us", "🎥"], ["Microsoft Teams", "https://teams.microsoft.com", "👥"], ["Slack", "https://app.slack.com", "💬"], ["Netlify", "https://app.netlify.com", "🌐"], ["GitHub", "https://github.com", "🐙"]],
+  health: [["Strava", "https://www.strava.com", "🏃"], ["Peloton", "https://www.onepeloton.com", "🚴"], ["MyFitnessPal", "https://www.myfitnesspal.com", "🥗"], ["CVS", "https://www.cvs.com", "💊"], ["Zocdoc", "https://www.zocdoc.com", "🩺"]],
+  home: [["Ring", "https://ring.com", "🔔"], ["Google Home", "https://home.google.com", "🏡"], ["Alexa", "https://alexa.amazon.com", "🔵"], ["Zillow", "https://www.zillow.com", "🏘️"], ["Realtor.ca", "https://www.realtor.ca", "🍁"]],
+};
+const APP_HOST_GROUP = (() => { const m = {}; for (const [g, list] of Object.entries(APP_CATALOG)) for (const [, u] of list) { try { m[new URL(u).hostname.replace(/^(www|m|app|open|ride)\./, "")] = g; } catch {} } return m; })();
+function appGroup(a) {
+  if (a.group && APP_GROUPS.some(([g]) => g === a.group)) return a.group;
+  try { return APP_HOST_GROUP[new URL(a.url).hostname.replace(/^(www|m|app|open|ride)\./, "")] || "other"; } catch { return "other"; }
+}
+const appGroupMeta = (g) => APP_GROUPS.find(([k]) => k === g) || APP_GROUPS.at(-1);
+function appsByGroup(apps = cfg.apps || []) {
+  return APP_GROUPS.map(([g, name, icon, color]) => ({ g, name, icon, color, apps: apps.filter((a) => appGroup(a) === g) })).filter((x) => x.apps.length);
+}
+const appTile = (a) => `<a class="app-tile" data-aa="${esc(a.name.toLowerCase())}" href="${esc(a.url)}" target="_blank" rel="noopener">${appIcon(a)}<span>${esc(a.name)}</span></a>`;
 const feedsFrom = (cat, n) => SUGGESTED_FEEDS[cat].slice(0, n).map(([name, url]) => ({ name, url, on: true }));
 
 const DEFAULTS = {
@@ -3585,6 +3611,7 @@ const imgOr = (src, fallback, cls = "") => src
 function alertVis(v) {
   if (!v) return `<span class="nv nv-plain">${ic("bell")}</span>`;
   if (v.t === "game") return `<span class="nv nv-game ${v.live ? "live" : ""}">${LEAGUES[v.lg] ? leagueBadge(v.lg, "nv-lg") : ""}<span class="nv-teams">${imgOr(v.a?.logo, v.a?.abbr, "nv-team")}${imgOr(v.b?.logo, v.b?.abbr, "nv-team")}</span></span>`;
+  if (v.t === "todo") return `<span class="nv nv-plain">${ic("square-check")}</span>`;
   if (v.t === "wx") return `<span class="nv nv-wxw">${wxAlertIcon(v.ev)}</span>`;
   if (v.t === "cal") return `<span class="nv nv-cal" style="--evc:${esc(v.color || "#ec4899")}">${ic(v.join ? "video" : "calendar-days")}</span>`;
   if (v.t === "mk") return `<span class="nv nv-mk">${v.icon ? imgOr(v.icon, label(v.sym).slice(0, 4), "nv-stock") : `<span class="nv-fb nv-stock">${esc(INDEX_ICON[v.sym] || label(v.sym).slice(0, 4))}</span>`}<span class="nv-dir ${v.up ? "up" : "down"}">${ic(v.up ? "trending-up" : "trending-down", "xs")}</span></span>`;
@@ -4006,7 +4033,7 @@ function maybeInstallTip(force = false) {
   const b = $("#installNow"); if (b) b.onclick = async () => { closeModal(); installEvt.prompt(); installEvt = null; };
 }
 setTimeout(() => { if (!cfg.needsSetup) syncTeamFeeds().catch(() => {}); }, 8000);
-if (BETA && $("#betaPill")) { $("#betaPill").hidden = false; $("#betaPill").onclick = () => openFeedback(); }
+if (BETA && !BETA.owner && $("#betaPill")) { $("#betaPill").hidden = false; $("#betaPill").onclick = () => openFeedback(); }
 if (BETA) setTimeout(() => { if (!cfg.needsSetup && !store.get("dailyhq.installTip")) maybeInstallTip(); }, 20000);
 
 // ============================================================ real estate (agent briefing + markets)
@@ -4498,12 +4525,13 @@ function renderMore() {
     <h3>Go to</h3>
     <div class="more-secs">
       <button class="more-sec" data-more-view="calendar"><span class="ms-ic" style="--c:#ec4899">${ic("calendar-days")}</span><span><b>Calendar</b><small>Today and the next two days</small></span>${ic("chevron-right", "xs")}</button>
+      ${appsByGroup().map((x) => `<button class="more-sec" data-appgroup="${x.g}"><span class="ms-ic" style="--c:${x.color}">${ic(x.icon)}</span><span><b>${esc(x.name)}</b><small>${esc(x.apps.slice(0, 3).map((a) => a.name).join(", "))}${x.apps.length > 3 ? ` +${x.apps.length - 3}` : ""}</small></span>${ic("chevron-right", "xs")}</button>`).join("")}
       ${cfg.homeStyle !== "full" && (cfg.apps || []).length ? `<button class="more-sec" data-allapps><span class="ms-ic" style="--c:#6366f1">${ic("layout-grid")}</span><span><b>Your apps</b><small>${(cfg.apps || []).length} shortcuts</small></span>${ic("chevron-right", "xs")}</button>` : ""}
       <button class="more-sec" data-more-view="markets"><span class="ms-ic" style="--c:#22c27a">${ic("trending-up")}</span><span><b>Markets</b><small>${sp && !sp.error ? `S&amp;P ${sp.pct >= 0 ? "▲" : "▼"} ${fmtNum(Math.abs(sp.pct), 2)}%` : "Indexes, boards, real estate, mortgage"}</small></span>${ic("chevron-right", "xs")}</button>
     </div>
     ${cfg.homeStyle === "full" ? `<h3>Your apps</h3>
-    <div class="apps-grid">${(cfg.apps || []).map((a) => `<a class="app-tile" href="${esc(a.url)}" target="_blank" rel="noopener">${appIcon(a)}<span>${esc(a.name)}</span></a>`).join("")}
-      <button class="app-tile" data-config="apps"><span class="app-ico plus">${ic("plus")}</span><span>Add / edit</span></button></div>` : ""}
+    ${appsByGroup().map((x) => `<div class="aa-grp"><h5 style="--c:${x.color}">${ic(x.icon, "xs")} ${esc(x.name)}</h5><div class="apps-grid">${x.apps.map(appTile).join("")}</div></div>`).join("")}
+      <button class="btn wide" data-config="apps">${ic("plus", "xs")} Add & organize apps</button>` : ""}
     <h3>Track a flight</h3>
     <div class="inline flight"><input id="flightNo" placeholder="Flight number, e.g. UA 1234" autocapitalize="characters"><button class="btn" data-quick="flight">${ic("plane")} Track</button></div>
     ${alertLogHTML()}
@@ -4539,13 +4567,18 @@ function renderMore() {
 }
 
 // Every app in one sheet (the Apps widget shows only as many as fit)
-function openAllApps() {
-  const apps = cfg.apps || [];
-  openModal(`${ic("layout-grid")} Your apps <small class="aa-n">${apps.length}</small>`, `${apps.length > 8 ? `<div class="nb-search aa-search"><span class="nb-s-ic">${ic("search", "xs")}</span><input id="aaFilter" type="search" placeholder="Find an app" autocomplete="off" aria-label="Find an app"></div>` : ""}
-    <div class="apps-grid aa-grid">${apps.map((a) => `<a class="app-tile" data-aa="${esc(a.name.toLowerCase())}" href="${esc(a.url)}" target="_blank" rel="noopener">${appIcon(a)}<span>${esc(a.name)}</span></a>`).join("")}
-    <button class="app-tile" data-config="apps"><span class="app-ico plus">${ic("plus")}</span><span>Add / edit</span></button></div>
-    <div class="aa-none" hidden>No apps match.</div>`);
-  if (apps.length > 12) $("#modal").classList.add("sheet-full");
+function openAllApps(only = "") {
+  const apps = cfg.apps || [], groups = appsByGroup().filter((x) => !only || x.g === only);
+  const meta = only ? appGroupMeta(only) : null;
+  const flight = only === "travel" ? `<div class="aa-grp"><h5>${ic("plane", "xs")} Track a flight</h5><div class="inline flight"><input id="flightNo" placeholder="Flight number, e.g. UA 1234" autocapitalize="characters"><button class="btn" data-quick="flight">${ic("plane")} Track</button></div></div>` : "";
+  const sugg = only ? (APP_CATALOG[only] || []).filter(([n, u]) => !apps.some((a) => a.name === n || a.url === u)).slice(0, 10) : [];
+  openModal(only ? `${ic(meta[2])} ${esc(meta[1])}` : `${ic("layout-grid")} Your apps <small class="aa-n">${apps.length}</small>`, `${!only && apps.length > 8 ? `<div class="nb-search aa-search"><span class="nb-s-ic">${ic("search", "xs")}</span><input id="aaFilter" type="search" placeholder="Find an app" autocomplete="off"></div>` : ""}
+    ${groups.map((x) => `<div class="aa-grp">${only ? "" : `<h5 style="--c:${x.color}">${ic(x.icon, "xs")} ${esc(x.name)}</h5>`}<div class="apps-grid aa-grid">${x.apps.map(appTile).join("")}</div></div>`).join("") || (only ? `<p class="hint">No ${esc(meta[1].toLowerCase())} apps yet — tap one below to add it.</p>` : "")}
+    ${flight}
+    ${sugg.length ? `<div class="aa-grp"><h5>Add to ${esc(meta[1])}</h5><div class="chips">${sugg.map(([n, u, em]) => `<span class="chip add" data-app-quickadd="${esc(only)}|${esc(n)}|${esc(u)}|${em}">+ ${esc(n)}</span>`).join("")}</div></div>` : ""}
+    <div class="aa-none" hidden>No apps match.</div>
+    <button class="btn wide" data-config="apps">${ic("settings", "xs")} Add & organize apps</button>`);
+  if (apps.length > 12 && !only) $("#modal").classList.add("sheet-full");
 }
 function renderAppsPop() {
   $("#appsPop").innerHTML = `<div class="apps-pop-h"><span>Your apps</span><button class="pop-x" data-pop-close aria-label="Close">${ic("x")}</button></div><div class="apps-grid">${(cfg.apps || []).map((a) => `<a class="app-tile" href="${esc(a.url)}" target="_blank" rel="noopener">${appIcon(a)}<span>${esc(a.name)}</span></a>`).join("")}
@@ -4676,11 +4709,112 @@ const W_TYPES = {
   commute: { name: "Commute", icon: "map-pin", sizes: ["s", "m"], desc: "When to leave, drive time" },
   apps: { name: "Your apps", icon: "layout-grid", sizes: ["s", "m", "l"], desc: "Shortcuts to the apps you use" },
   brief: { name: "Brief", icon: "sparkles", sizes: ["m", "l"], desc: "Your daily brief" },
+  upnext: { name: "Up next", icon: "list-checks", sizes: ["m", "l"], desc: "Meetings, games, to-dos and weather in time order" },
+  todos: { name: "To-dos", icon: "square-check", sizes: ["s", "m", "l"], desc: "Your to-do list and reminders" },
 };
-const W_STARTER = [["weather", "m"], ["teams", "l"], ["calendar", "s"], ["markets", "s"], ["news", "l"], ["nearby", "m"], ["apps", "s"]];
+const W_STARTER = [["upnext", "l"], ["weather", "m"], ["teams", "l"], ["calendar", "s"], ["markets", "s"], ["news", "l"], ["nearby", "m"], ["apps", "s"]];
 const wid = () => Math.random().toString(36).slice(2, 8);
+// ---------- To-dos & reminders
+const todoList = () => (cfg.todos ||= []);
+const TD_WHEN = /\b(today|tonight|tomorrow|mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b\d{1,2}(:\d\d)?\s?(am|pm|a|p)\b|\b(at|@)\s?\d{1,2}(:\d\d)?\b|\bnoon\b|\b\d{1,2}\/\d{1,2}\b/i;
+function parseTodo(text) {
+  const raw = text.trim().replace(/^(please )?(remind me( to| about)?|add|todo:?|to-?do:?)\s+/i, "").replace(/\s+(to|on) my (to-?do|todo)( list)?$/i, "").trim();
+  if (!TD_WHEN.test(raw)) return { text: raw.charAt(0).toUpperCase() + raw.slice(1), due: null, allDay: false };
+  const p = parseQuick(raw.replace(/\btonight\b/i, "today 7pm"), sod(new Date()));
+  let due = p.start;
+  if (!p.allDay && due < new Date() && !/\b(today|tomorrow|mon|tue|wed|thu|fri|sat|sun)/i.test(raw)) due = plusDays(due, 1);
+  return { text: (p.title || raw).charAt(0).toUpperCase() + (p.title || raw).slice(1), due: due.toISOString(), allDay: p.allDay };
+}
+function addTodo(text) {
+  const t = parseTodo(text);
+  if (!t.text) return null;
+  const item = { id: wid(), text: t.text, due: t.due, allDay: t.allDay, done: false, at: Date.now() };
+  todoList().unshift(item); save();
+  return item;
+}
+const todoDue = (t) => (t.due ? (t.allDay ? calDayLabel(new Date(t.due)) : `${calDayLabel(new Date(t.due))} ${hm(new Date(t.due))}`) : "");
+const todoLate = (t) => t.due && !t.done && new Date(t.due) < (t.allDay ? sod(new Date()) : new Date());
+function todoRow(t) {
+  return `<div class="td-row ${t.done ? "done" : ""} ${todoLate(t) ? "late" : ""}"><button class="td-chk" data-todo-done="${t.id}" aria-label="${t.done ? "Mark not done" : "Mark done"}">${t.done ? ic("check", "xs") : ""}</button><span class="td-t">${esc(t.text)}${t.due ? `<small>${ic(t.allDay ? "calendar-days" : "bell", "xs")} ${esc(todoDue(t))}</small>` : ""}</span><button class="td-x" data-todo-del="${t.id}" aria-label="Delete">${ic("x", "xs")}</button></div>`;
+}
+function openTodos() {
+  const all = todoList(), open = all.filter((t) => !t.done), done = all.filter((t) => t.done);
+  openModal(`${ic("square-check")} To-dos`, `<form class="td-add big" data-todo-add><input name="t" placeholder="Add a to-do… e.g. Pay Amex Friday" autocomplete="off" enterkeyhint="done"><button class="btn primary">Add</button></form>
+    <p class="hint">Add a time or day ("at 4pm", "tomorrow", "Fri 9am") and Daily HQ will remind you. You can also tell HQ Assistant "Remind me to call Jen at 4".</p>
+    <div class="td-full">${open.map(todoRow).join("") || `<div class="w-muted">Nothing to do 🎉</div>`}</div>
+    ${done.length ? `<details class="td-donegrp"><summary>Done (${done.length})</summary>${done.slice(0, 30).map(todoRow).join("")}<button class="btn sm" data-todo-clear>Clear done</button></details>` : ""}`);
+}
+function rerenderTodos() { queueToday(); if (!$("#modal").hidden && $("#modal .td-full")) openTodos(); }
+function checkTodos() {
+  const now = Date.now();
+  let changed = false;
+  for (const t of todoList()) {
+    if (t.done || !t.due || t.allDay || t.notified) continue;
+    const d = new Date(t.due).getTime();
+    if (d <= now && now - d < 6 * 3600e3) { t.notified = 1; changed = true; notify({ id: `todo-${t.id}`, title: `⏰ ${t.text}`, body: "To-do reminder", vis: { t: "todo" } }); }
+    else if (now - d >= 6 * 3600e3) { t.notified = 1; changed = true; }
+  }
+  if (changed) { save(); queueToday(); }
+}
+setInterval(checkTodos, 30e3);
+setTimeout(checkTodos, 4000);
+
+// ---------- Up next: one timeline of what's coming (calendar, your games, to-dos, weather)
+function upNextItems() {
+  const now = new Date(), until = new Date(sod(plusDays(now, 1)).getTime() + 864e5); // through end of tomorrow
+  const out = [];
+  for (const e of data.calendar?.events || []) {
+    if (e.game || e.end <= now || e.start >= until) continue;
+    out.push({ t: e.allDay ? sod(e.start) : e.start, kind: "cal", allDay: e.allDay, now: !e.allDay && e.start <= now, title: e.title || "Busy", sub: placeOf(e) || "", color: e.color, ev: e });
+  }
+  for (const { L, events } of data.sports || []) {
+    if (!LEAGUES[L.key]) continue;
+    for (const e of events || []) {
+      if (!e.teams || !isMine(L, e)) continue;
+      const st = new Date(e.date);
+      if (e.state === "in") out.push({ t: st, kind: "game", now: true, e, L });
+      else if (e.state === "pre" && st < until && st > new Date(now - 3600e3)) out.push({ t: st, kind: "game", e, L });
+      else if (e.state === "post" && now - st < 5 * 3600e3) out.push({ t: st, kind: "game", e, L, final: true });
+    }
+  }
+  for (const t of todoList()) {
+    if (t.done || !t.due) continue;
+    const d = new Date(t.due);
+    if (d < until) out.push({ t: d < now ? now : d, kind: "todo", late: todoLate(t), allDay: t.allDay, td: t });
+  }
+  const w = (data.weather || []).find((x) => x.d?.hourly);
+  if (w) {
+    const hr = w.d.hourly, i0 = Math.max(0, hr.time.findIndex((x) => x >= w.d.current.time.slice(0, 13)));
+    for (let k = i0; k < Math.min(hr.time.length, i0 + 14); k++) {
+      const pp = hr.precipitation_probability?.[k] ?? 0;
+      if (pp >= 50) { const snow = /snow/i.test(wmo(hr.weather_code[k])[1]); out.push({ t: new Date(hr.time[k]), kind: "wx", title: `${snow ? "Snow" : "Rain"} likely${k === i0 ? " now" : ""}`, sub: `${pp}% chance in ${w.c.name.split(",")[0]}`, icon: snow ? "snowflake" : "cloud-rain", now: k === i0 }); break; }
+    }
+  }
+  const rank = (x) => (x.now || x.late ? 0 : x.allDay ? 1 : 2);
+  return out.sort((a, b) => (sameDay(a.t, b.t) ? 0 : a.t - b.t) || rank(a) - rank(b) || a.t - b.t);
+}
+function upNextRow(x) {
+  const when = x.now ? `<b class="un-now">${x.kind === "game" ? "LIVE" : "Now"}</b>` : x.late ? `<b class="un-late">Overdue</b>` : x.allDay ? `<span>${sameDay(x.t, new Date()) ? "Today" : esc(x.t.toLocaleDateString([], { weekday: "short" }))}</span>` : `<span>${sameDay(x.t, new Date()) ? "" : `<em>${esc(x.t.toLocaleDateString([], { weekday: "short" }))}</em>`}${esc(hm(x.t))}</span>`;
+  if (x.kind === "game") {
+    const e = x.e, a = e.teams.find((t) => t.homeAway === "away") || e.teams[0], h = e.teams.find((t) => t.homeAway === "home") || e.teams[1];
+    const sc = e.state !== "pre" ? ` <b>${esc(a.score)}–${esc(h.score)}</b>` : "";
+    const sub = e.state === "in" ? esc(e.detail) : x.final ? "Final" : (e.broadcasts || []).slice(0, 2).join(", ");
+    const path = LEAGUES[x.L.key]?.path || "";
+    return `<div class="un-row" ${e.list || e.cricket || e.golf ? "" : `data-game="${esc(e.id)}" data-path="${esc(path)}" role="button" tabindex="0"`}><span class="un-when">${x.final ? "<span>Final</span>" : when}</span><span class="un-ic">${a.logo ? `<img src="${esc(a.logo)}" alt="">` : ic("trophy", "xs")}</span><span class="un-t"><b>${esc(a.abbr || a.name)} @ ${esc(h.abbr || h.name)}${sc}</b><small>${esc(sub)}</small></span></div>`;
+  }
+  if (x.kind === "todo") return `<div class="un-row"><span class="un-when">${when}</span><button class="un-ic td-chk" data-todo-done="${x.td.id}" aria-label="Mark done"></button><span class="un-t"><b>${esc(x.td.text)}</b><small>To-do</small></span></div>`;
+  if (x.kind === "wx") return `<div class="un-row" data-wgo="weather"><span class="un-when">${when}</span><span class="un-ic wx">${ic(x.icon, "xs")}</span><span class="un-t"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></div>`;
+  return `<div class="un-row" data-un-ev="${esc(String(data.calendar.events.indexOf(x.ev)))}" role="button" tabindex="0"><span class="un-when">${when}</span><span class="un-ic dot" style="--c:${esc(x.color || "#ef4444")}"></span><span class="un-t"><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span></div>`;
+}
+
 function widgetList() {
   if (!Array.isArray(cfg.widgets)) { cfg.widgets = W_STARTER.map(([type, size]) => ({ id: wid(), type, size })); save(); }
+  if (!cfg.todayV2) { // one-time: put Up next at the top and To-dos after it
+    cfg.todayV2 = 1;
+    if (!cfg.widgets.some((w) => w.type === "upnext")) cfg.widgets.unshift({ id: wid(), type: "upnext", size: "l" });
+    if (!cfg.widgets.some((w) => w.type === "todos")) cfg.widgets.splice(Math.min(3, cfg.widgets.length), 0, { id: wid(), type: "todos", size: "m" });
+    save();
+  }
   return cfg.widgets.filter((w) => W_TYPES[w.type]);
 }
 let wEdit = false;
@@ -4801,10 +4935,20 @@ function wInner(w) {
       return `<div class="w-pad wcm" data-wgo="brief">${head("map-pin", "Commute")}${row || `<div class="w-muted">No commute right now</div>`}</div>`;
     }
     case "apps": {
-      const apps = cfg.apps || [];
+      const apps = w.opt ? (cfg.apps || []).filter((a) => appGroup(a) === w.opt) : cfg.apps || [];
+      if (w.opt && S !== "s") { const m = appGroupMeta(w.opt); return `<div class="w-pad wapps wapps-${S}"><div class="w-h" data-appgroup="${w.opt}">${ic(m[2], "xs")}<span>${esc(m[1])}</span>${ic("chevron-right", "xs")}</div><div class="wapps-in">${apps.slice(0, S === "m" ? 4 : 8).map((a) => `<a class="wa" href="${esc(a.url)}" target="_blank" rel="noopener">${appIcon(a)}<span>${esc(a.name)}</span></a>`).join("") || `<div class="w-muted">No apps yet</div>`}</div></div>`; }
       const n = S === "s" ? 4 : S === "m" ? 8 : 12;
       if (apps.length > n) return `<div class="w-pad wapps wapps-${S}">${apps.slice(0, n - 1).map((a) => `<a class="wa" href="${esc(a.url)}" target="_blank" rel="noopener">${appIcon(a)}${S !== "s" ? `<span>${esc(a.name)}</span>` : ""}</a>`).join("")}<button class="wa wa-more" data-allapps aria-label="All ${apps.length} apps"><span class="app-ico wa-more-ico">${apps.slice(n - 1, n + 3).map((a) => `<i>${appIcon(a)}</i>`).join("")}</span>${S !== "s" ? `<span>All ${apps.length}</span>` : ""}</button></div>`;
       return `<div class="w-pad wapps wapps-${S}">${apps.slice(0, n).map((a) => `<a class="wa" href="${esc(a.url)}" target="_blank" rel="noopener">${appIcon(a)}${S !== "s" ? `<span>${esc(a.name)}</span>` : ""}</a>`).join("")}${apps.length < n ? `<button class="wa add" data-config="apps"><span class="app-ico plus">${ic("plus")}</span>${S !== "s" ? `<span>Add</span>` : ""}</button>` : ""}</div>`;
+    }
+    case "upnext": {
+      const items = upNextItems().slice(0, S === "m" ? 4 : 8);
+      return `<div class="w-pad wun">${`<div class="w-h">${ic("list-checks", "xs")}<span>Up next</span><small>${esc(new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}</small></div>`}${items.length ? `<div class="un-list">${items.map(upNextRow).join("")}</div>` : `<div class="w-muted">Nothing coming up — enjoy the free time.</div>`}</div>`;
+    }
+    case "todos": {
+      const open = todoList().filter((t) => !t.done), n = S === "s" ? 3 : S === "m" ? 5 : 10;
+      const add = S !== "s" ? `<form class="td-add" data-todo-add><input name="t" placeholder="Add a to-do… e.g. Call Jen at 4pm" autocomplete="off" enterkeyhint="done"><button aria-label="Add">${ic("plus", "xs")}</button></form>` : "";
+      return `<div class="w-pad wtd">${`<div class="w-h" data-todo-open>${ic("square-check", "xs")}<span>To-dos</span><small>${open.length ? `${open.length} open` : ""}</small>${ic("chevron-right", "xs")}</div>`}${add}${open.length ? open.slice(0, n).map(todoRow).join("") : `<div class="w-muted">All done ✓</div>`}${open.length > n ? `<button class="td-more" data-todo-open>+${open.length - n} more</button>` : ""}</div>`;
     }
     case "brief": {
       const src = $("#brief-body");
@@ -4826,9 +4970,9 @@ function renderToday() {
   const ctl = (w, i) => wEdit ? `<div class="w-ctl"><button data-wdel="${w.id}" class="w-x" aria-label="Remove">${ic("x", "xs")}</button>
       <div class="w-ctl-b">${W_TYPES[w.type].sizes.map((z) => `<button data-wsize="${w.id}|${z}" class="${w.size === z ? "on" : ""}">${{ s: "S", m: "M", l: "L" }[z]}</button>`).join("")}
       <button data-wmove="${w.id}|-1" ${i ? "" : "disabled"} aria-label="Move up">${ic("chevron-up", "xs")}</button><button data-wmove="${w.id}|1" ${i < ws.length - 1 ? "" : "disabled"} aria-label="Move down">${ic("chevron-down", "xs")}</button>
-      ${["weather", "team", "news"].includes(w.type) ? `<button data-wopt="${w.id}" aria-label="Choose">${ic("settings", "xs")}</button>` : ""}</div></div>` : "";
+      ${["weather", "team", "news", "apps"].includes(w.type) ? `<button data-wopt="${w.id}" aria-label="Choose">${ic("settings", "xs")}</button>` : ""}</div></div>` : "";
   const goOf = (w) => ({ weather: "weather", teams: "sports", calendar: "calendar", news: "news", markets: "markets", nearby: "nearby", commute: "brief", brief: "brief", apps: "apps" })[w.type] || (w.type === "team" && w.opt ? `team:${w.opt}` : w.type === "team" ? "sports" : "");
-  box.innerHTML = `<div class="wgrid ${wEdit ? "editing" : ""}">${ws.map((w, i) => `<div class="wdg wdg-${w.size} wt-${w.type}" data-wid="${w.id}" ${goOf(w) ? `data-wgo="${esc(goOf(w))}"` : ""}>${wInner(w)}${ctl(w, i)}</div>`).join("")}</div>
+  box.innerHTML = `${wEdit ? "" : `<form class="askbar" data-askhq-form><span class="askbar-ic">${ic("sparkles", "xs")}</span><input name="q" placeholder="Ask HQ… “Where can I watch the Devils?”" autocomplete="off" enterkeyhint="send"><button type="button" class="askbar-mic" data-askhq aria-label="Open HQ Assistant">${ic("mic", "xs")}</button></form>`}<div class="wgrid ${wEdit ? "editing" : ""}">${ws.map((w, i) => `<div class="wdg wdg-${w.size} wt-${w.type}" data-wid="${w.id}" ${goOf(w) ? `data-wgo="${esc(goOf(w))}"` : ""}>${wInner(w)}${ctl(w, i)}</div>`).join("")}</div>
     <div class="w-foot">${wEdit ? `<button class="btn" data-wadd>${ic("plus", "xs")} Add widget</button><button class="btn primary" data-wedit>Done</button>` : `<button class="btn" data-wedit>${ic("settings", "xs")} Edit Home</button><button class="btn" data-quick="refresh">${ic("refresh-cw", "xs")} Refresh</button>`}</div>`;
   // team widget headlines
   for (const el of box.querySelectorAll("[data-wteam-news]")) {
@@ -4865,6 +5009,7 @@ function openWidgetOptions(id) {
   let opts = [];
   if (w.type === "weather") opts = (cfg.weather.cities || []).map((c) => [c.name, c.name]);
   if (w.type === "team") opts = hubTeams(false).map((t) => [`${t.key}|${t.ab}`, `${teamName(t.key, t.ab)} · ${LEAGUES[t.key].name}`]);
+  if (w.type === "apps") opts = [["", "All my apps"], ...APP_GROUPS.map(([g, n]) => [g, n])];
   if (w.type === "news") opts = [["", "Top stories (all topics)"], ...cfg.news.categories.filter((c) => c.on).map((c) => [c.id, c.name])];
   openModal(`${ic(W_TYPES[w.type].icon)} ${W_TYPES[w.type].name}`, `<div class="wopt">${opts.map(([v, l]) => `<button class="btn wide ${(w.opt || "") === v ? "primary" : ""}" data-wsetopt="${id}|${esc(v)}">${esc(l)}</button>`).join("") || `<div class="empty">Nothing to choose yet.</div>`}</div>`);
 }
@@ -5253,6 +5398,21 @@ function toggleFlag(obj, key, id, box, btn) {
 // ============================================================ main page events
 document.addEventListener("click", async (e) => {
   const t = e.target;
+  const tdd = t.closest("[data-todo-done]");
+  if (tdd) { e.preventDefault(); e.stopPropagation(); const it = todoList().find((x) => x.id === tdd.dataset.todoDone); if (it) { it.done = !it.done; it.doneAt = Date.now(); save(); rerenderTodos(); if (it.done) toast("Done ✓"); } return; }
+  const tdx = t.closest("[data-todo-del]");
+  if (tdx) { e.stopPropagation(); cfg.todos = todoList().filter((x) => x.id !== tdx.dataset.todoDel); save(); rerenderTodos(); return; }
+  if (t.closest("[data-todo-clear]")) { cfg.todos = todoList().filter((x) => !x.done); save(); rerenderTodos(); return; }
+  if (t.closest(".td-add")) return;
+  if (!wEdit && t.closest("[data-todo-open]")) { openTodos(); return; }
+  const uev = t.closest("[data-un-ev]");
+  if (uev && !wEdit) { const ev = data.calendar?.events?.[+uev.dataset.unEv]; if (ev) showEvent(ev); return; }
+  const apg = t.closest("[data-appgroup]");
+  if (apg && !wEdit) { e.stopPropagation(); openAllApps(apg.dataset.appgroup); return; }
+  const aqa = t.closest("[data-app-quickadd]");
+  if (aqa) { const [g, name, url, icon] = aqa.dataset.appQuickadd.split("|"); cfg.apps.push({ name, url, icon, group: g }); save(); renderApps(); queueToday(); openAllApps(g); toast(`${name} added to ${appGroupMeta(g)[1]}`); return; }
+  const askb = t.closest("[data-askhq]");
+  if (askb) { asToggle(true); asMic(); return; }
   if (t.closest("[data-voiceoff]")) { cfg.voiceGames = {}; save(); try { speechSynthesis.cancel(); } catch {} voiceWake(false); toast("Voice alerts off"); renderSports(); renderSettings?.(); return; }
   const gdt = t.closest("[data-gdtab], [data-gdteam], [data-gdper]");
   if (gdt && showGame.d) {
@@ -5588,6 +5748,10 @@ document.addEventListener("toggle", (e) => {
   save();
 }, true);
 document.addEventListener("submit", (e) => {
+  const tda = e.target.closest("[data-todo-add]");
+  if (tda) { e.preventDefault(); const v = tda.t.value.trim(); if (!v) return; const it = addTodo(v); tda.t.value = ""; if (it) { rerenderTodos(); toast(it.due ? `Added — I'll remind you ${todoDue(it)}` : "Added to your to-dos"); } return; }
+  const ask = e.target.closest("[data-askhq-form]");
+  if (ask) { e.preventDefault(); const v = ask.q.value.trim(); ask.q.value = ""; ask.q.blur(); asToggle(true); if (v) asAsk(v); return; }
   const ns = e.target.closest("[data-nbsearch]");
   if (ns) { e.preventDefault(); const i = ns.querySelector("input"); i.blur(); nbRunSearch(i.value); return; }
   const q = e.target.closest("[data-cal-quick]");
@@ -5877,16 +6041,19 @@ function alertCat(id, icon, title, sub, on, body) {
 
 function setApps() {
   const A = cfg.apps;
+  const gsel = (i, cur) => `<select class="app-gsel" data-act="app-group" data-i="${i}" aria-label="Section">${APP_GROUPS.map(([g, n]) => `<option value="${g}" ${cur === g ? "selected" : ""}>${n}</option>`).join("")}</select>`;
+  const groups = APP_GROUPS.map(([g, n, icon]) => ({ g, n, icon, list: A.map((a, i) => ({ a, i })).filter(({ a }) => appGroup(a) === g) })).filter((x) => x.list.length);
   return `
-  <div class="set"><h4>Your apps</h4><p class="hint">Shortcuts to the sites you use every day. Open them from the apps button at the top (computer) or the More tab (phone). Each shows the site's own icon.</p>
-  ${A.map((a, i) => `<div class="row">${ord("app-move", i, A.length)}${appIcon(a)}<span class="grow">${esc(a.name)} <span class="host">${esc(hostOf(a.url))}</span></span><button class="btn sm" data-act="app-del" data-i="${i}" aria-label="Remove">${ic("x", "xs")}</button></div>`).join("") || `<p class="hint">No apps yet.</p>`}
+  <div class="set"><h4>Your apps</h4><p class="hint">Shortcuts sorted into sections — Travel, Entertainment, Shopping and more. Each section shows in the More tab, and you can put any section on Home as an Apps widget (Edit Home → ⚙ on the widget).</p>
+  ${groups.map((x) => `<h5 class="app-gh">${ic(x.icon, "xs")} ${esc(x.n)}</h5>${x.list.map(({ a, i }) => `<div class="row">${ord("app-move", i, A.length)}${appIcon(a)}<span class="grow">${esc(a.name)} <span class="host">${esc(hostOf(a.url))}</span></span>${gsel(i, appGroup(a))}<button class="btn sm" data-act="app-del" data-i="${i}" aria-label="Remove">${ic("x", "xs")}</button></div>`).join("")}`).join("") || `<p class="hint">No apps yet.</p>`}
   </div>
-  <div class="set"><h4>Add an app</h4>
-    <div class="inline"><input id="appIcon" placeholder="🙂" maxlength="2" title="Fallback icon if the site has none" style="flex:0 0 56px;text-align:center"><input id="appName" placeholder="Name, e.g. LinkedIn"></div>
-    <div class="inline"><input id="appUrl" placeholder="https://…"><button class="btn primary" data-act="app-add">Add</button></div>
-    <div class="chips">${[["LinkedIn", "https://www.linkedin.com", "💼"], ["Gmail", "https://mail.google.com", "✉️"], ["Google Calendar", "https://calendar.google.com", "📅"], ["NJ Transit", "https://www.njtransit.com", "🚆"], ["Netlify", "https://app.netlify.com", "🌐"], ["GitHub", "https://github.com", "🐙"], ...RIDE_APPS.map((a) => [a.name, a.url, a.icon]), ["Instacart", "https://www.instacart.com", "🛒"], ["OpenTable", "https://www.opentable.com", "🍽️"]]
-      .filter(([n, u]) => !A.some((a) => a.name === n || a.url === u))
-      .map(([n, u, em]) => `<span class="chip add" data-act="app-sugg" data-name="${esc(n)}" data-url="${esc(u)}" data-icon="${em}">+ ${esc(n)}</span>`).join("")}</div>
+  <div class="set"><h4>Add popular apps</h4>
+    ${APP_GROUPS.filter(([g]) => APP_CATALOG[g]).map(([g, n, icon]) => { const list = APP_CATALOG[g].filter(([nm, u]) => !A.some((a) => a.name === nm || a.url === u)); return list.length ? `<details class="app-cat"><summary>${ic(icon, "xs")} ${esc(n)} <small>${list.length}</small></summary><div class="chips">${list.map(([nm, u, em]) => `<span class="chip add" data-act="app-sugg" data-name="${esc(nm)}" data-url="${esc(u)}" data-icon="${em}" data-group="${g}">+ ${esc(nm)}</span>`).join("")}</div></details>` : ""; }).join("")}
+  </div>
+  <div class="set"><h4>Add any app or site</h4>
+    <div class="inline"><input id="appIcon" placeholder="🙂" maxlength="2" title="Fallback icon if the site has none" style="flex:0 0 56px;text-align:center"><input id="appName" placeholder="Name, e.g. Hotels.com"></div>
+    <div class="inline"><input id="appUrl" placeholder="https://…"></div>
+    <div class="inline"><select id="appGroup" aria-label="Section">${APP_GROUPS.map(([g, n]) => `<option value="${g}">${n}</option>`).join("")}</select><button class="btn primary" data-act="app-add">Add</button></div>
   </div>`;
 }
 
@@ -6025,12 +6192,12 @@ $("#drawerBody").addEventListener("click", async (e) => {
     case "app-move": move(cfg.apps, i, d); commit(); renderApps(); break;
     case "al-mute": { const k = a.dataset.k, m = new Set(cfg.alerts.mute || []); m.has(k) ? m.delete(k) : m.add(k); cfg.alerts.mute = [...m]; commit(); break; }
     case "app-del": cfg.apps.splice(i, 1); commit(); renderApps(); break;
-    case "app-sugg": cfg.apps.push({ name: a.dataset.name, url: a.dataset.url, icon: a.dataset.icon }); commit(); renderApps(); break;
+    case "app-sugg": cfg.apps.push({ name: a.dataset.name, url: a.dataset.url, icon: a.dataset.icon, group: a.dataset.group || undefined }); commit(); renderApps(); break;
     case "app-add": {
       let url = $("#appUrl").value.trim(); const name = $("#appName").value.trim();
       if (!name || !url) { toast("Add a name and a link"); return; }
       if (!/^https?:\/\//.test(url)) url = "https://" + url;
-      cfg.apps.push({ name, url, icon: $("#appIcon").value.trim() }); commit(); renderApps(); break;
+      cfg.apps.push({ name, url, icon: $("#appIcon").value.trim(), group: $("#appGroup")?.value || undefined }); commit(); renderApps(); break;
     }
     case "city-here":
       if (!navigator.geolocation) { toast("Location isn't available in this browser"); return; }
@@ -6138,6 +6305,7 @@ $("#drawerBody").addEventListener("change", (e) => {
     case "cm-arrive": cfg.commute.arrive = a.value || "09:00"; commit(); renderBrief(); break;
     case "al-gameStart": case "al-finals": case "al-weather": case "al-pregame": case "al-rainToday": cfg.alerts[act.slice(3)] = a.checked; commit(); break;
     case "al-eventMins": cfg.alerts.eventMins = +a.value; commit(); break;
+    case "app-group": { const ap = cfg.apps[+a.dataset.i]; if (ap) { ap.group = a.value; commit(); renderApps(); } break; }
     case "al-quiet": cfg.alerts.quiet = { from: 22, to: 7, ...(cfg.alerts.quiet || {}), on: a.checked }; commit(); break;
     case "al-qfrom": cfg.alerts.quiet.from = +a.value; commit(); break;
     case "al-qto": cfg.alerts.quiet.to = +a.value; commit(); break;
@@ -6277,7 +6445,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v55";
+const APP_BUILD = "dhq-shell-v56";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
@@ -6310,7 +6478,7 @@ setInterval(() => !document.hidden && checkForUpdate(false), 30 * 60e3);
 // Like Alex in Executive Search: launcher bubble, chat, suggestions, task cards and confirm-before-change.
 // It understands everyday phrasing for the things Daily HQ knows about and answers from the data on screen.
 const AS = { open: false, msgs: [], pending: null, speak: store.get(pkey("dhq-as-speak")) === "1", rec: null, listening: false, teamIdx: null };
-const AS_SUGGEST = ["Brief me", "What's on my calendar today?", "Will it rain tomorrow?", "When do my teams play next?", "Where can I watch my game?", "How are the markets?", "Price of NVDA", "Add lunch with Alex Tue 12:30", "Toronto market", "Mortgage rates", "News about AI", "Follow the Raptors", "Alert me if TSLA drops below 300", "100 USD to CAD", "What can you do?"];
+const AS_SUGGEST = ["Brief me", "What's on my calendar today?", "Will it rain tomorrow?", "When do my teams play next?", "Where can I watch my game?", "How are the markets?", "Price of NVDA", "Add lunch with Alex Tue 12:30", "Remind me to call Jen at 4pm", "What's on my to-do list?", "Toronto market", "Mortgage rates", "News about AI", "Follow the Raptors", "Alert me if TSLA drops below 300", "100 USD to CAD", "What can you do?"];
 
 function asInit() {
   if ($("#asLauncher")) return;
@@ -6469,7 +6637,9 @@ const AS_INTENTS = [
   [/\b(\d+(?:[.,]\d+)?)\s*(usd|us dollars?|cad|canadian dollars?|dollars?)\s*(to|in|into)\s*(usd|us dollars?|cad|canadian)\b/, (q, m) => asConvert(m)],
   [/\b(alert|notify|tell) me (if|when) ([a-z.^=-]{1,10}) (goes |drops |falls |rises |gets |is )?(above|over|below|under) \$?(\d+(?:\.\d+)?)/, (q, m) => asPriceAlert(m)],
   [/\b(what|which) (channel|network|station)\b|\b(where|how) (can|do|to|should) (i|we)? ?(watch|stream|see)\b|\bwatch\b.*\b(game|live|tonight)\b|\bon tv\b|\bwhat channel\b|\bstream(ing)?\b.*\bgame\b/, (q) => asWatch(q)],
-  [/^(add|put|schedule|book|remind me|create|new event)\b(?!.*\b(to|on) (my )?(weather|watchlist|ticker|board|markets?)\b)(?!.*\bcity\b)/, (q, m, t) => asAddEvent(t)],
+  [/\b(to-?do|todo|tasks?)( list)?\b.*\b(what|show|list|have|open)\b|\b(what|show|list)\b.*\b(to-?dos?|todo|tasks?)\b|\bwhat do i (need|have) to do\b/, () => asTodos()],
+  [/^(please )?remind me\b|\b(to my|on my) (to-?do|todo)( list)?$|^(to-?do|todo)\b|^add (a )?(to-?do|task)\b/, (q, m, t) => asAddTodo(t)],
+  [/^(add|put|schedule|book|create|new event)\b(?!.*\b(to|on) (my )?(weather|watchlist|ticker|board|markets?)\b)(?!.*\bcity\b)/, (q, m, t) => asAddEvent(t)],
   [/\b(add|follow|track|watch)( the)? (.+?)( to (my )?(teams|sports))?$/, async (q, m) => { if (/\b(weather|city)\b/.test(q)) return asAddCity(q); if (/\b(watchlist|ticker|stock|board|markets?)\b/.test(q)) return asAddStock(q); if (!(await asFollow(m[3]))) await asFallback(q); }],
   [/\b(unfollow|stop following)( the)? (.+)$/, (q, m) => asUnfollow(m[3])],
   [/\b(calendar|schedule|agenda|meetings?|events?|appointments?)\b|\bam i (busy|free)\b|\bwhat('s| is| do i have) (on )?(today|tomorrow|this|next)\b/, (q) => (/\b(nhl|nba|nfl|mlb|pwhl|games?)\b/.test(q) || (/\b(schedule|play|plays)\b/.test(q) && asFindTeams(q).length) ? asSports(q) : asCalendar(q))],
@@ -6489,6 +6659,7 @@ function asHelp() {
     <ul class="as-list">
       <li><b>Brief me</b> — weather, today's events, your games and markets</li>
       <li><b>Calendar</b> — "What's on tomorrow?", "Next meeting", "Add dentist Nov 12 3pm"</li>
+      <li><b>To-dos</b> — "Remind me to call Jen at 4pm", "Add pay Amex Friday to my to-do list", "What's on my to-do list?"</li>
       <li><b>Sports</b> — "Did my team win?", "When does Toronto play next?", "Where can I watch the Devils?", "NHL standings", "Follow the Yankees"</li>
       <li><b>Weather</b> — "Will it rain tomorrow?", "Weather in Toronto", "Add Ottawa to weather"</li>
       <li><b>Markets</b> — "How are the markets?", "Price of NVDA", "Add AAPL to my watchlist", "Alert me if TSLA drops below 300", "100 USD to CAD"</li>
@@ -6518,6 +6689,8 @@ function asBrief() {
   const evs = calEventsBetween(now, end, false).filter((e) => e.end > now);
   if (evs.length) { const n = evs.find((e) => !e.allDay); parts.push(`You have <b>${evs.length} event${evs.length > 1 ? "s" : ""}</b> left today${n ? ` — next is <b>${esc(n.title || "Busy")}</b> at ${hm(n.start)}` : ""}.`); }
   else if ((cfg.calendars || []).length || (cfg.events || []).length) parts.push("Nothing else on your calendar today.");
+  const tds = todoList().filter((t) => !t.done && t.due && new Date(t.due) < sod(plusDays(new Date(), 1)));
+  if (tds.length) parts.push(`To-do today: ${tds.slice(0, 3).map((t) => `<b>${esc(t.text)}</b>${t.allDay ? "" : ` at ${hm(new Date(t.due))}`}`).join(", ")}${tds.length > 3 ? ` and ${tds.length - 3} more` : ""}.`);
   const games = asMyGames();
   const live = games.filter((x) => x.e.state === "in"), recent = games.filter((x) => x.e.state === "post" && Date.now() - new Date(x.e.date) < 30 * 3600e3), tonight = games.filter((x) => x.e.state === "pre" && sameDay(new Date(x.e.date), now));
   const gl = [...live, ...recent, ...tonight].slice(0, 4);
@@ -6542,6 +6715,21 @@ function asCalendar(q) {
   if (!evs.length) return asSay(`Nothing on your calendar ${lbl === "Today" || lbl === "Tomorrow" ? lbl.toLowerCase() : `on ${esc(lbl)}`}. 🎉`);
   const list = evs.map((e) => `<li><b>${e.allDay ? "All day" : hm(e.start)}</b> — ${esc(e.title || "Busy")}${placeOf(e) ? ` <small>· ${esc(placeOf(e))}</small>` : ""}</li>`).join("");
   asSay(`${esc(lbl)} you have <b>${evs.length}</b> event${evs.length > 1 ? "s" : ""}:<ul class="as-list">${list}</ul>`, { actions: [{ label: "Open Calendar", icon: "calendar-days", once: false, run: () => { calUI.sel = day; calUI.month = new Date(day.getFullYear(), day.getMonth(), 1); renderCalendar(); asToggle(false); goToSection("calendar", "HQ Assistant"); } }] });
+}
+function asTodos() {
+  const open = todoList().filter((t) => !t.done);
+  if (!open.length) return asSay(`Your to-do list is empty. Say "Remind me to call Jen at 4" to add one.`);
+  asSay(`You have <b>${open.length}</b> to-do${open.length > 1 ? "s" : ""}:<ul class="as-list">${open.slice(0, 8).map((t) => `<li>${esc(t.text)}${t.due ? ` <small>· ${esc(todoDue(t))}${todoLate(t) ? " (overdue)" : ""}</small>` : ""}</li>`).join("")}</ul>`, { actions: [{ label: "Open to-dos", icon: "square-check", once: false, run: () => { asToggle(false); openTodos(); } }] });
+}
+function asAddTodo(text) {
+  const t = parseTodo(text.replace(/^add (a )?(to-?do|task):?\s*/i, ""));
+  if (!t.text) return asSay(`What should I remind you about? For example: "Remind me to call Jen at 4".`);
+  const when = t.due ? (t.allDay ? ` for ${esc(calDayLabel(new Date(t.due)))}` : ` — I'll remind you ${esc(calDayLabel(new Date(t.due)))} at ${hm(new Date(t.due))}`) : "";
+  asConfirm(`Add <b>${esc(t.text)}</b> to your to-dos${when}?`, "Add to-do", () => {
+    const it = addTodo(text.replace(/^add (a )?(to-?do|task):?\s*/i, ""));
+    rerenderTodos();
+    asSay(`Added ✓${it?.due && !it.allDay ? " Keep Daily HQ open or allow notifications to get the reminder." : ""}`, { actions: [{ label: "Open to-dos", icon: "square-check", once: false, run: () => { asToggle(false); openTodos(); } }] });
+  }, "square-check");
 }
 function asAddEvent(text) {
   const clean = text.replace(/^(please )?(add|put|schedule|book|create|new event|remind me( to| about)?)\s+(an? )?(event |meeting |appointment )?(called |for )?/i, "").replace(/\s+(to|on|in) my calendar\b/i, "").trim();

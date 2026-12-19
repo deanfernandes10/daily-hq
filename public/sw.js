@@ -1,5 +1,5 @@
 // Network-first service worker: makes Daily HQ installable and opens instantly offline with the last shell.
-const CACHE = "dhq-shell-v55";
+const CACHE = "dhq-shell-v56";
 const SHELL = ["/", "/index.html", "/app.js?v=51", "/beta.js", "/styles.css", "/manifest.webmanifest", "/icon.svg?v=2", "/icon-192.png?v=2", "/apple-touch-icon.png?v=2"];
 
 self.addEventListener("install", (e) => {
