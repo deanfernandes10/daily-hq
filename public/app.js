@@ -20,6 +20,101 @@ const LEAGUES = {
   lpga: { name: "LPGA Tour", path: "golf/lpga", icon: "⛳", kind: "golf" },
   cricket: { name: "Cricket", path: "cricket/scorepanel", icon: "🏏", kind: "cricket" },
 };
+// ---------- Special events & tournaments (World Juniors, etc.)
+// Each one shows up as an option under Customize → Sports from `listFrom` until it ends, and Daily HQ suggests it on the
+// Sports page. Times are Eastern (ISO with offset). Add new tournaments here as they're scheduled.
+const WJ_FLAGS = { CAN: "ca", USA: "us", SWE: "se", FIN: "fi", CZE: "cz", SVK: "sk", SUI: "ch", GER: "de", LAT: "lv", NOR: "no" };
+const WJ_NAMES = { CAN: "Canada", USA: "United States", SWE: "Sweden", FIN: "Finland", CZE: "Czechia", SVK: "Slovakia", SUI: "Switzerland", GER: "Germany", LAT: "Latvia", NOR: "Norway" };
+const TOURNAMENTS = {
+  wjc2027: {
+    name: "World Juniors 2027", short: "World Juniors", icon: "🏒", sport: "hockey",
+    blurb: "IIHF World Junior Championship · Edmonton & Red Deer, Alberta · Dec 26 – Jan 5",
+    listFrom: "2026-11-01", start: "2026-12-26", end: "2027-01-06",
+    gameMins: 165, // a hockey game runs about 2¾ hours
+    teams: WJ_NAMES, flags: WJ_FLAGS,
+    tv: ["TSN", "RDS", "NHL Network"], // TSN/RDS in Canada, NHL Network in the US
+    links: [["Hockey Canada", "https://www.hockeycanada.ca/en-ca/team-canada/men/junior/2026-27/world-championship"], ["TSN World Juniors", "https://www.tsn.ca/world-juniors"]],
+    news: "World Juniors hockey",
+    games: [
+      // pre-tournament (exhibitions)
+      ["2026-12-17T21:00", "GER", "SUI", "Pre-tournament", "Cold Lake"], ["2026-12-18T21:30", "CAN", "FIN", "Pre-tournament", "Red Deer"],
+      ["2026-12-19T15:00", "SUI", "SVK", "Pre-tournament", "Camrose"], ["2026-12-19T21:00", "LAT", "GER", "Pre-tournament", "Lloydminster"],
+      ["2026-12-20T19:00", "CAN", "SWE", "Pre-tournament", "Red Deer"], ["2026-12-20T21:30", "SVK", "CZE", "Pre-tournament", "Red Deer"],
+      ["2026-12-21T21:00", "NOR", "GER", "Pre-tournament", "Blackfalds"], ["2026-12-21T21:00", "USA", "LAT", "Pre-tournament", "Red Deer"],
+      ["2026-12-22T19:00", "CAN", "SWE", "Pre-tournament", "Edmonton"], ["2026-12-22T21:00", "SUI", "FIN", "Pre-tournament", "Camrose"],
+      ["2026-12-23T15:00", "NOR", "SVK", "Pre-tournament", "Blackfalds"], ["2026-12-23T21:00", "CZE", "USA", "Pre-tournament", "Blackfalds"],
+      // preliminary round — Group A in Red Deer (Marchant Crane Centrium), Group B in Edmonton (Rogers Place)
+      ["2026-12-26T14:00", "CZE", "NOR", "Group B", "Rogers Place, Edmonton"], ["2026-12-26T16:30", "SWE", "FIN", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-26T19:00", "CAN", "SUI", "Group B", "Rogers Place, Edmonton"], ["2026-12-26T21:30", "USA", "GER", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-27T14:00", "LAT", "CZE", "Group B", "Rogers Place, Edmonton"], ["2026-12-27T16:30", "SVK", "SWE", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-27T19:00", "SUI", "NOR", "Group B", "Rogers Place, Edmonton"], ["2026-12-27T21:30", "GER", "FIN", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-28T16:30", "SVK", "USA", "Group A", "Marchant Crane Centrium, Red Deer"], ["2026-12-28T19:00", "CAN", "LAT", "Group B", "Rogers Place, Edmonton"],
+      ["2026-12-29T14:00", "SUI", "CZE", "Group B", "Rogers Place, Edmonton"], ["2026-12-29T16:30", "FIN", "USA", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-29T19:00", "NOR", "CAN", "Group B", "Rogers Place, Edmonton"], ["2026-12-29T21:30", "SWE", "GER", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-30T15:00", "NOR", "LAT", "Group B", "Rogers Place, Edmonton"], ["2026-12-30T18:30", "GER", "SVK", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-31T14:00", "LAT", "SUI", "Group B", "Rogers Place, Edmonton"], ["2026-12-31T16:30", "FIN", "SVK", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-31T19:00", "CZE", "CAN", "Group B", "Rogers Place, Edmonton"], ["2026-12-31T21:30", "USA", "SWE", "Group A", "Marchant Crane Centrium, Red Deer"],
+      // playoffs (matchups set after the group stage)
+      ["2027-01-02T12:00", "", "", "Relegation game · 5th A vs 5th B", "Rogers Place, Edmonton"],
+      ["2027-01-02T14:00", "", "", "Quarterfinal 1", "Marchant Crane Centrium, Red Deer"], ["2027-01-02T16:30", "", "", "Quarterfinal 2", "Rogers Place, Edmonton"],
+      ["2027-01-02T19:00", "", "", "Quarterfinal 3", "Marchant Crane Centrium, Red Deer"], ["2027-01-02T21:30", "", "", "Quarterfinal 4", "Rogers Place, Edmonton"],
+      ["2027-01-04T17:30", "", "", "Semifinal 1", "Rogers Place, Edmonton"], ["2027-01-04T21:30", "", "", "Semifinal 2", "Rogers Place, Edmonton"],
+      ["2027-01-05T17:30", "", "", "Bronze medal game", "Rogers Place, Edmonton"], ["2027-01-05T21:30", "", "", "Gold medal game", "Rogers Place, Edmonton"],
+    ],
+  },
+};
+const evTZ = (t) => (/[+-]\d\d:\d\d$|Z$/.test(t) ? t : `${t}:00${(+t.slice(5, 7) >= 4 && +t.slice(5, 7) <= 10) ? "-04:00" : "-05:00"}`); // Eastern time
+const tourDone = (T) => Date.now() > new Date(`${T.end}T23:59:00-05:00`).getTime();
+const tourListed = (T) => Date.now() >= new Date(`${T.listFrom}T00:00:00-05:00`).getTime() && !tourDone(T);
+for (const [k, T] of Object.entries(TOURNAMENTS)) if (tourListed(T)) LEAGUES[k] = { name: T.name, path: `event/${k}`, icon: T.icon, kind: "event", tour: k };
+const isListKind = (m) => !!m && (m.kind === "cricket" || m.kind === "event");
+function fetchEvent(m) {
+  const T = TOURNAMENTS[m.tour], now = Date.now();
+  return T.games.map(([t, a, h, round, venue], i) => {
+    const start = new Date(evTZ(t)).getTime(), end = start + (T.gameMins || 150) * 60e3;
+    const state = now < start ? "pre" : now < end ? "in" : "post";
+    const team = (ab, ha) => ({ abbr: ab, name: ab ? T.teams[ab] || ab : ha === "home" ? "TBD" : "TBD", logo: ab && T.flags?.[ab] ? `https://flagcdn.com/w80/${T.flags[ab]}.png` : "", homeAway: ha, score: "" });
+    const title = a && h ? `${T.teams[a]} vs ${T.teams[h]}` : `${T.short} ${round}`;
+    return {
+      id: `${m.tour}-${i}`, date: new Date(start).toISOString(), name: title, list: true, tour: m.tour, round,
+      state, detail: state === "in" ? "On now" : state === "post" ? "Played" : "",
+      venue, note: round, broadcasts: round.startsWith("Pre-") ? [] : T.tv,
+      teams: [team(a, "away"), team(h, "home")],
+      scoreLink: `https://www.google.com/search?q=${encodeURIComponent(`${title} ${T.short} ${new Date(start).getFullYear()} score`)}`,
+    };
+  });
+}
+function eventHTML(e, watched) {
+  const T = TOURNAMENTS[e.tour] || {};
+  const pill = e.state === "in" ? `<span class="pill live">ON NOW</span>` : e.state === "post" ? `<span class="pill final">Played</span> ${esc(dayLabel(e.date))}` : `<span class="pill">${esc(when(e.date))}</span>`;
+  const rows = e.teams.map((t) => `<div class="g-team ${watched.includes(t.abbr) ? "mine" : ""}">${t.logo ? `<img class="ev-flag" src="${esc(t.logo)}" alt="" loading="lazy">` : "<span></span>"}<span class="nm">${esc(t.name)}</span><span class="sc"></span></div>`).join("");
+  const meta = [];
+  if (e.round) meta.push(`<b>${esc(e.round)}</b>`);
+  if (e.state !== "post") meta.push(e.broadcasts.length ? `<span class="watch-chips">${e.state === "in" ? `<b class="watch-live">Watch:</b>` : ""}${watchChips(e.broadcasts)}</span>` : `<a class="watch-chip" href="${esc(watchSearch(`${e.name} ${T.short || ""}`))}" target="_blank" rel="noopener">${ic("search", "xs")}Find a stream</a>`);
+  if (e.state === "pre" && e.venue) meta.push(esc(e.venue));
+  if (e.state !== "pre") meta.push(`<a href="${esc(e.scoreLink)}" target="_blank" rel="noopener">${e.state === "in" ? "Live score" : "Final score"} ${ic("external-link", "xs")}</a>`);
+  return `<div class="game cricket ev-game ${e.state === "in" ? "is-live" : e.state === "post" ? "is-final" : ""}"><div class="g-status">${pill}</div>${rows}<div class="g-meta">${meta.join("<span>·</span>")}</div></div>`;
+}
+const listGameHTML = (g, watched) => (g.list ? eventHTML(g, watched) : cricketHTML(g, watched));
+function eventPick(L, events) {
+  // your teams' games first; otherwise everything on now, then today's and the next few
+  const mine = new Set(L.teams || []);
+  const rank = { in: 0, pre: 1, post: 2 };
+  let pool = mine.size ? events.filter((e) => e.teams.some((t) => mine.has(t.abbr)) || (!e.teams[0].abbr && e.state !== "post")) : events;
+  const live = pool.filter((e) => e.state === "in");
+  const last = pool.filter((e) => e.state === "post").slice(-(mine.size ? 2 : 3));
+  const next = pool.filter((e) => e.state === "pre").slice(0, mine.size ? 3 : 4);
+  return [...live, ...next, ...last.reverse()].sort((a, b) => rank[a.state] - rank[b.state]);
+}
+function eventLinks(k) {
+  const T = TOURNAMENTS[k]; if (!T) return "";
+  return `<div class="lg-links">${T.links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${ic("external-link", "xs")} ${esc(l)}</a>`).join("")}<a href="https://news.google.com/search?q=${encodeURIComponent(T.news || T.name)}" target="_blank" rel="noopener">${ic("newspaper", "xs")} News</a></div>`;
+}
+function eventSuggestHTML() {
+  const have = new Set(cfg.sports.leagues.map((L) => L.key)), hid = cfg.sports.hideEvents || [];
+  const list = Object.entries(TOURNAMENTS).filter(([k, T]) => LEAGUES[k] && !have.has(k) && !hid.includes(k));
+  return list.map(([k, T]) => `<div class="ev-suggest"><span class="ev-s-ic">${T.icon}</span><span class="ev-s-t"><b>${esc(T.name)}</b><small>${esc(T.blurb)}</small></span><span class="ev-s-b"><button class="btn primary sm" data-ev-add="${k}">Add</button><button class="btn sm" data-ev-hide="${k}">Not now</button></span></div>`).join("");
+}
 // Cricket: ESPN lists every match worldwide; keep internationals, major leagues and anything with a team you follow.
 const CRICKET_MAJOR = /world cup|champions trophy|indian premier league|caribbean premier|bangladesh premier|lanka premier|big bash|pakistan super league|the hundred|sa20|major league cricket|ilt20|test championship|asia cup/i;
 const CRICKET_TEAMS = [["IND", "India"], ["AUS", "Australia"], ["ENG", "England"], ["PAK", "Pakistan"], ["NZ", "New Zealand"], ["SA", "South Africa"], ["SL", "Sri Lanka"], ["BAN", "Bangladesh"], ["AFG", "Afghanistan"], ["WI", "West Indies"], ["IRE", "Ireland"], ["ZIM", "Zimbabwe"], ["CAN", "Canada"], ["USA", "United States"], ["NED", "Netherlands"]];
@@ -841,6 +936,10 @@ async function fetchCricket(L) {
   return out;
 }
 async function fetchTeams(path) {
+  if (path.startsWith("event/")) {
+    const T = TOURNAMENTS[path.slice(6)];
+    return Object.entries(T?.teams || {}).map(([abbr, name]) => ({ id: abbr, abbr, name, short: name, logo: T.flags?.[abbr] ? `https://flagcdn.com/w80/${T.flags[abbr]}.png` : "" })).sort((a, b) => a.name.localeCompare(b.name));
+  }
   if (path === "cricket/scorepanel") {
     const seen = new Map(CRICKET_TEAMS.map(([abbr, name]) => [abbr, { id: abbr, abbr, name, short: name }]));
     for (const r of data.sports || []) for (const e of r.events || []) if (e.cricket) for (const t of e.teams) if (t.abbr && !seen.has(t.abbr)) seen.set(t.abbr, { id: t.abbr, abbr: t.abbr, name: t.name, short: t.name, logo: t.logo });
@@ -866,7 +965,7 @@ async function loadSports() {
     leagues.map(async (L) => {
       try {
         const m = LEAGUES[L.key];
-        const events = m.kind === "golf" ? await fetchGolf(m.path) : m.kind === "cricket" ? await fetchCricket(L) : await fetchScoreboard(m.path, range);
+        const events = m.kind === "golf" ? await fetchGolf(m.path) : m.kind === "cricket" ? await fetchCricket(L) : m.kind === "event" ? fetchEvent(m) : await fetchScoreboard(m.path, range);
         return { L, events };
       } catch (e) {
         const p = prev[L.key];
@@ -909,7 +1008,7 @@ function pickGames(L, events) {
 cfg.voiceGames = cfg.voiceGames || {};
 const voiceOn = (id) => !!cfg.voiceGames?.[id];
 function voiceBtn(e, big) {
-  if (!e || e.golf || e.cricket || e.state === "post" || !("speechSynthesis" in window)) return "";
+  if (!e || e.golf || e.cricket || e.list || e.state === "post" || !("speechSynthesis" in window)) return "";
   const on = voiceOn(e.id);
   return big ? `<button class="btn ${on ? "primary" : ""} gv-big" data-gvoice="${esc(e.id)}">${ic(on ? "volume-2" : "volume-x", "xs")} Voice alerts ${on ? "on" : "off"}</button>`
     : `<button class="g-voice ${on ? "on" : ""}" data-gvoice="${esc(e.id)}" aria-pressed="${on}" aria-label="Voice alerts ${on ? "on" : "off"} for this game" title="Voice alerts">${ic(on ? "volume-2" : "volume-x", "xs")}</button>`;
@@ -1164,7 +1263,11 @@ function renderSports() {
       let inner;
       if (error) inner = `<div class="err">Couldn't load ${meta.name} right now — will retry.</div>`;
       else if (meta.kind === "golf") inner = events.length ? events.map(golfHTML).join("") : `<div class="empty">No ${meta.name} event this week.</div>`;
-      else if (meta.kind === "cricket") {
+      else if (meta.kind === "event") {
+        const games = mode === "mine" ? eventPick(L, events) : events.filter((e) => sameDay(new Date(e.date), addDays(+mode)) || (mode === "0" && e.state === "in"));
+        inner = games.length ? games.map((g) => eventHTML(g, L.teams || [])).join("") : `<div class="empty">No ${esc(meta.name)} games ${mode === "mine" ? "coming up" : mode === "0" ? "today" : mode === "1" ? "tomorrow" : "yesterday"}.</div>`;
+        inner += eventLinks(meta.tour);
+      } else if (meta.kind === "cricket") {
         let games;
         const rank = { in: 0, post: 1, pre: 2 };
         if (mode === "mine") {
@@ -1186,8 +1289,8 @@ function renderSports() {
         gameHTML.path = meta.path;
         inner = (games.length ? games.map((g) => gameHTML(g, L.teams || [])).join("") : `<div class="empty">${none}</div>`);
       }
-      if (meta.kind !== "cricket") inner += lgLinks(L.key);
-      const tl = meta.kind === "golf" ? "Leaderboard" : mode === "mine" ? `${(L.teams || []).join(" · ") || (meta.kind === "cricket" ? "Internationals & major leagues" : "All games")} · Live, last & next` : SP_MODES.find((m) => m[0] === mode)[1];
+      if (!isListKind(meta)) inner += lgLinks(L.key);
+      const tl = meta.kind === "golf" ? "Leaderboard" : mode === "mine" ? `${(L.teams || []).join(" · ") || (meta.kind === "cricket" ? "Internationals & major leagues" : meta.kind === "event" ? "All games" : "All games")} · Live, last & next` : SP_MODES.find((m) => m[0] === mode)[1];
       const collapsed = !!cfg.sports.collapsed?.[L.key];
       const liveN = (events || []).filter((e) => e.state === "in" && (mode !== "mine" || isMine(L, e))).length;
       return `<div class="league ${collapsed ? "collapsed" : ""}">
@@ -1200,7 +1303,7 @@ function renderSports() {
     })
     .join("");
   const daySeg = `<div class="sp-bar"><div class="seg" role="tablist">${SP_MODES.map(([v, l]) => `<button data-spmode="${v}" class="${mode === v ? "on" : ""}">${l}</button>`).join("")}</div></div>`;
-  body.innerHTML = hubBar + daySeg + upnext + `<div class="leagues">${tiles}</div>`;
+  body.innerHTML = hubBar + eventSuggestHTML() + daySeg + upnext + `<div class="leagues">${tiles}</div>`;
   updateBadges();
 }
 
@@ -1304,12 +1407,12 @@ function leagueSchedHTML(L, events, selOverride) {
       const a = e.teams.find((t) => t.homeAway === "away") || e.teams[0], h = e.teams.find((t) => t.homeAway === "home") || e.teams[1];
       if (!a || !h) return "";
       const isM = e.teams.some((t) => mine.includes(t.abbr));
-      return `<div class="sch-row ${isM ? "mine" : ""}" ${meta.kind === "cricket" ? "" : `data-game="${esc(e.id)}" data-path="${esc(path)}" role="button" tabindex="0"`}><span class="sch-d">${e.state === "in" ? `<span class="pill live">LIVE</span>` : esc(schedTime(e.date))}</span><span class="sch-o">${a.logo ? `<img src="${esc(a.logo)}" alt="" loading="lazy">` : ""}${esc(a.name)} <i>@</i> ${h.logo ? `<img src="${esc(h.logo)}" alt="" loading="lazy">` : ""}${esc(h.name)}</span>${e.broadcasts?.length ? `<span class="sch-tv">${esc(e.broadcasts.slice(0, 2).join(", "))}</span>` : ""}</div>`;
+      return `<div class="sch-row ${isM ? "mine" : ""}" ${isListKind(meta) ? "" : `data-game="${esc(e.id)}" data-path="${esc(path)}" role="button" tabindex="0"`}><span class="sch-d">${e.state === "in" ? `<span class="pill live">LIVE</span>` : esc(schedTime(e.date))}</span><span class="sch-o">${a.logo ? `<img src="${esc(a.logo)}" alt="" loading="lazy">` : ""}${esc(a.name)} <i>@</i> ${h.logo ? `<img src="${esc(h.logo)}" alt="" loading="lazy">` : ""}${esc(h.name)}</span>${e.broadcasts?.length ? `<span class="sch-tv">${esc(e.broadcasts.slice(0, 2).join(", "))}</span>` : ""}</div>`;
     }).join("")}`).join("");
   const chosen = schedTeams(L);
   const allGames = (games || `<div class="empty">No ${esc(meta.name)} games in the next week.</div>`) +
     (days.length > 3 ? `<button class="lg-more" data-sched-more="${L.key}">${cfg.sports.schedFull?.[L.key] ? "Show fewer days" : "Show the whole week"}</button>` : "");
-  if (meta.kind === "cricket") return allGames;
+  if (isListKind(meta)) return allGames;
   const sel = selOverride ?? schedSel(L);
   const nm = (ab) => (teamCache[L.key] || []).find((t) => t.abbr === ab)?.name || ab;
   const favs = chosen.filter((ab) => mine.includes(ab)), others = chosen.filter((ab) => !mine.includes(ab));
@@ -1581,6 +1684,7 @@ function lgTabs(key) {
   const k = LEAGUES[key].kind;
   if (k === "golf") return [["scores", "Leaderboard"], ["sched", "Schedule"], ["news", "News"]];
   if (k === "cricket") return [["scores", "Scores"]];
+  if (k === "event") return [["scores", "Games"], ["sched", "Schedule"]];
   return [["scores", "Scores"], ["sched", "Schedule"], ["news", "News"], ["table", "Standings"]];
 }
 // On a league page, Schedule and News start on the whole league; picking a team there is remembered separately.
@@ -1601,7 +1705,7 @@ function leagueScoresHTML(key, events) {
   const games = d === "mine" ? pickGames(L, events) : events.filter((e) => sameDay(new Date(e.date), addDays(+d)) || (d === "0" && e.state === "in")).sort((a, b) => rank[a.state] - rank[b.state] || new Date(a.date) - new Date(b.date));
   gameHTML.path = meta.path;
   return `<div class="sp-bar"><div class="seg">${days.map(([v, l]) => `<button data-lgday="${v}" class="${d === v ? "on" : ""}">${l}</button>`).join("")}</div></div>` +
-    (games.length ? (meta.kind === "cricket" ? games.map((g) => cricketHTML(g, L.teams || [])) : games.map((g) => gameHTML(g, L.teams || []))).join("") : `<div class="empty">No ${esc(meta.name)} games ${d === "mine" ? "for your teams this week" : d === "0" ? "today" : d === "1" ? "tomorrow" : "yesterday"}.</div>`);
+    (games.length ? (isListKind(meta) ? games.map((g) => listGameHTML(g, L.teams || [])) : games.map((g) => gameHTML(g, L.teams || []))).join("") : `<div class="empty">No ${esc(meta.name)} games ${d === "mine" ? "for your teams this week" : d === "0" ? "today" : d === "1" ? "tomorrow" : "yesterday"}.</div>`);
 }
 function renderLeaguePage(body, mainBar) {
   const key = cfg.sports.lgPage;
@@ -1897,7 +2001,7 @@ function teamLeadersHTML(key, groups) {
 }
 // Scores, Schedule and News: By league (one league only) or By team (one team only). The pick is shared across the three views.
 function byState(view) {
-  const leagues = cfg.sports.leagues.filter((x) => LEAGUES[x.key] && (view !== "news" || LEAGUES[x.key].kind !== "cricket"));
+  const leagues = cfg.sports.leagues.filter((x) => LEAGUES[x.key] && (view !== "news" || !isListKind(LEAGUES[x.key])));
   const mode = cfg.sports.newsMode === "team" ? "team" : "league";
   const allTeams = [];
   for (const L of leagues) if (!LEAGUES[L.key].kind) for (const ab of schedTeams(L)) allTeams.push({ key: L.key, ab, fav: (L.teams || []).includes(ab) });
@@ -1964,16 +2068,17 @@ function renderSportsAlt(body, seg, view) {
     if (!meta) return "";
     const liveN = (events || []).filter((e) => e.state === "in").length;
     if (view === "news") {
-      if (meta.kind === "cricket") return "";
+      if (isListKind(meta)) return "";
       const sel = newsSel(L);
       const sub = sel === "all" ? `${meta.name} headlines` : "Team news";
       return leagueTile(L, sportsNewsPicker(L, sel) + `<div data-news-key="${L.key}|${esc(sel)}">${skeleton(4)}</div>`, sub, liveN);
     }
     if (view === "sched") {
-      const sub = meta.kind === "golf" ? "Tournament calendar" : meta.kind === "cricket" || schedSel(L) === "all" ? "Next 7 days" : "Team schedule";
+      const sub = meta.kind === "golf" ? "Tournament calendar" : isListKind(meta) || schedSel(L) === "all" ? "Next 7 days" : "Team schedule";
       return leagueTile(L, error && meta.kind !== "golf" ? `<div class="err">Couldn't load ${meta.name} right now.</div>` : leagueSchedHTML(L, events), sub, liveN);
     }
     if (meta.kind === "golf") return leagueTile(L, events?.length ? events.map(golfHTML).join("") : `<div class="empty">No ${meta.name} event this week.</div>`, "Leaderboard", liveN);
+    if (meta.kind === "event") return leagueTile(L, `<div class="empty">Standings aren't available here yet.</div>${eventLinks(meta.tour)}`, "Standings", liveN);
     if (meta.kind === "cricket") return leagueTile(L, `<div class="empty">Cricket standings vary by series — open a match scorecard from Scores for the table.</div>`, "Standings", liveN);
     const lv = cfg.sports.lbView?.[L.key] || "table";
     const tabs = `<div class="seg lb-seg">${[["table", "Table"], ["teams", "Team leaders"], ["players", "Player leaders"]].map(([v, l]) => `<button data-lbview="${L.key}|${v}" class="${lv === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
@@ -2174,8 +2279,8 @@ function renderNews() {
   // Sports: pick a league (and optionally one of your teams in it)
   let lgBar = "";
   if (activeNews === "sports") {
-    const mine = [...new Set(cfg.sports.leagues.map((L) => L.key).filter((k) => LEAGUES[k] && k !== "cricket"))];
-    const others = Object.keys(LEAGUES).filter((k) => !mine.includes(k) && k !== "cricket");
+    const mine = [...new Set(cfg.sports.leagues.map((L) => L.key).filter((k) => LEAGUES[k] && !isListKind(LEAGUES[k])))];
+    const others = Object.keys(LEAGUES).filter((k) => !mine.includes(k) && !isListKind(LEAGUES[k]));
     const sel = LEAGUES[nl] ? nl : "";
     const myTeams = sel ? cfg.sports.leagues.find((L) => L.key === sel)?.teams || [] : [];
     const tm = cfg.news.sportsTeam || "";
@@ -3769,7 +3874,7 @@ async function syncTeamFeeds() {
   if (!cat) return;
   const want = [];
   for (const L of cfg.sports.leagues) {
-    if (!L.teams?.length || !LEAGUES[L.key] || L.key === "cricket") continue;
+    if (!L.teams?.length || !LEAGUES[L.key] || isListKind(LEAGUES[L.key])) continue;
     if (!teamCache[L.key]) { try { teamCache[L.key] = await fetchTeams(LEAGUES[L.key].path); } catch { continue; } }
     const byAbbr = Object.fromEntries((teamCache[L.key] || []).map((t) => [t.abbr, t]));
     for (const ab of L.teams) if (byAbbr[ab]?.name) want.push(byAbbr[ab].name);
@@ -5249,6 +5354,10 @@ document.addEventListener("click", async (e) => {
     }
     save(); renderNews(); return;
   }
+  const eva = t.closest("[data-ev-add]");
+  if (eva) { const k = eva.dataset.evAdd; if (!cfg.sports.leagues.some((x) => x.key === k)) cfg.sports.leagues.unshift({ key: k, teams: [], showAll: true }); save(); toast(`${LEAGUES[k].name} added — pick countries in Customize → Sports`); loadSports(); return; }
+  const evh = t.closest("[data-ev-hide]");
+  if (evh) { cfg.sports.hideEvents = [...(cfg.sports.hideEvents || []), evh.dataset.evHide]; save(); renderSports(); return; }
   const stb = t.closest("[data-standings]");
   if (stb) { showStandings(stb.dataset.standings); return; }
   const gm = t.closest("[data-game]");
@@ -5656,7 +5765,7 @@ function setSports() {
           : "";
       return `<div class="box"><div class="box-h">${ord("league-move", i, cfg.sports.leagues.length)}<b class="grow lg-set" style="flex:1">${leagueBadge(L.key)} ${m.name}</b>
           <button class="btn sm danger" data-act="league-del" data-i="${i}">Remove</button></div>
-        ${m.kind === "golf" ? `<p class="hint">Shows this week's tournament leaderboard — no teams to pick.</p>` : `${m.kind === "cricket" ? `<p class="hint">Shows internationals and major leagues (IPL, Big Bash, The Hundred…). Add teams to always see their matches.</p>` : `<div class="row"><span class="grow">All of today's games</span>${sw("league-all", L.showAll, `data-i="${i}"`)}</div>`}
+        ${m.kind === "golf" ? `<p class="hint">Shows this week's tournament leaderboard — no teams to pick.</p>` : `${m.kind === "event" ? `<p class="hint">${esc(TOURNAMENTS[m.tour].blurb)}. Add countries to follow their games first.</p>` : m.kind === "cricket" ? `<p class="hint">Shows internationals and major leagues (IPL, Big Bash, The Hundred…). Add teams to always see their matches.</p>` : `<div class="row"><span class="grow">All of today's games</span>${sw("league-all", L.showAll, `data-i="${i}"`)}</div>`}
         <div class="chips">${(L.teams || [])
           .map((ab) => `<span class="chip">${byAbbr[ab]?.logo ? `<img src="${esc(byAbbr[ab].logo)}" alt="">` : ""}${esc(byAbbr[ab]?.short || ab)}<button data-act="team-del" data-i="${i}" data-v="${esc(ab)}" aria-label="Remove">${ic("x", "xs")}</button></span>`)
           .join("")}<span class="chip add" data-act="team-pick" data-i="${i}">${openPicker === L.key ? "Done" : "+ Teams"}</span></div>
@@ -5664,7 +5773,7 @@ function setSports() {
     })
     .join("")}
   </div>
-  ${avail.length ? `<div class="set"><h4>Add a league</h4><div class="inline"><select id="leagueAdd">${avail.map(([k, m]) => `<option value="${k}">${m.name}</option>`).join("")}</select><button class="btn primary" data-act="league-add">Add</button></div></div>` : ""}`;
+  ${avail.length ? `<div class="set"><h4>Add a league</h4><div class="inline"><select id="leagueAdd">${[...avail.filter(([, m]) => m.kind === "event"), ...avail.filter(([, m]) => m.kind !== "event")].map(([k, m]) => `<option value="${k}">${m.kind === "event" ? "★ " : ""}${m.name}</option>`).join("")}</select><button class="btn primary" data-act="league-add">Add</button></div></div>` : ""}`;
 }
 
 function teamChips(L, teams, q) {
@@ -6166,7 +6275,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v52";
+const APP_BUILD = "dhq-shell-v53";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
@@ -6493,7 +6602,7 @@ function asGameLine(e) {
   if (e.state === "post") { const [W, Lo] = +a.score > +b.score ? [a, b] : [b, a]; return `The <b>${esc(W.name)}</b> beat the ${esc(Lo.name)} ${esc(W.score)}–${esc(Lo.score)}${/OT|SO/.test(e.detail) ? ` (${esc(e.detail.replace(/^Final\/?/, ""))})` : ""}.`; }
   return `${esc(a.name)} at ${esc(b.name)} ${esc(when(e.date))}${e.broadcasts?.length ? ` on ${esc(e.broadcasts[0])}` : ""}.`;
 }
-function asGameCard(e, L) { return e.golf || e.cricket ? "" : gameHTML(e, L.teams || []).replace('class="game', `data-game="${esc(e.id)}" data-path="${esc(LEAGUES[L.key]?.path || "")}" class="game`); }
+function asGameCard(e, L) { return e.golf || e.cricket || e.list ? "" : gameHTML(e, L.teams || []).replace('class="game', `data-game="${esc(e.id)}" data-path="${esc(LEAGUES[L.key]?.path || "")}" class="game`); }
 function asFindTeams(q) {
   const words = q.replace(/\b(the|did|do|does|when|what|is|are|was|were|score|play|playing|game|games|next|tonight|today|tomorrow|win|won|lose|lost|beat|match|of|in|my|team|teams|how|last|night|yesterday|time|at|vs|versus|and|against|who)\b/g, " ").replace(/\s+/g, " ").trim();
   if (!words) return [];
