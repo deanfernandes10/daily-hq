@@ -92,7 +92,7 @@ function refreshEventLeagues() {
   for (const r of data.sports || []) { const m = LEAGUES[r.L.key]; if (m?.kind === "event") { r.events = fetchEvent(m); any = true; } }
   if (!any) return;
   renderSports(); queueToday();
-  const md = $("#modal"); if (md && !md.hidden && md.dataset.evgame) openEventGame(md.dataset.evgame);
+  const md = $("#modal"); if (md && !md.hidden && md.dataset.evopen) openEventGame(md.dataset.evopen);
 }
 // poll: every minute while a game is on (or about to be), every 10 minutes otherwise
 function evPoll() {
@@ -178,7 +178,7 @@ function openEventGame(id) {
   })() : "";
   const others = (ab) => { if (!ab) return ""; const list = (findLeagueEvents(L.key) || []).filter((x) => x.id !== e.id && x.teams.some((t) => t.abbr === ab)); return list.length ? `<h4 class="gd-h">${esc(T.teams?.[ab] || ab)}'s games</h4><div class="evd-list">${list.map((x) => { const o = x.teams.find((t) => t.abbr !== ab); return `<button class="evd-row ${x.state}" data-evgame="${esc(x.id)}"><span>${esc(x.state === "post" ? "Played" : etWhen(x.date))}</span><span>${o?.logo ? `<img src="${esc(o.logo)}" alt="">` : ""}vs ${esc(o?.name || "TBD")}</span><small>${esc(x.round)}</small></button>`; }).join("")}</div>` : ""; };
   const city = /Edmonton/.test(e.venue) ? "Edmonton, AB" : /Red Deer/.test(e.venue) ? "Red Deer, AB" : "";
-  setTimeout(() => { const md = $("#modal"); if (md) md.dataset.evgame = id; }, 0);
+  setTimeout(() => { const md = $("#modal"); if (md) md.dataset.evopen = id; }, 0);
   if (Date.now() - evRes.at > 50e3) loadEvRes();
   openModal(`${T.icon || "🏒"} ${esc(T.short || "Tournament")}`, `
     <div class="evd-head">${team(a)}<div class="evd-mid">${status}<small>${esc(e.round)}</small></div>${team(h)}</div>
@@ -3486,7 +3486,7 @@ function renderBrief() {
 
 // ============================================================ modal, game details, standings
 function openModal(title, html) {
-  if ($("#modal")) $("#modal").dataset.evgame = "";
+  if ($("#modal")) $("#modal").dataset.evopen = "";
   $("#modal").classList.remove("sheet-full");
   $("#modalTitle").innerHTML = title;
   $("#modalBody").innerHTML = html;
@@ -3497,6 +3497,7 @@ function closeModal() {
   // closing the welcome screen counts as finishing it, so it never comes back on its own
   if (cfg.needsSetup && $("#modal .w-sync")) { delete cfg.needsSetup; save(); setTimeout(ensureBackup, 1500); }
   $("#modal").hidden = true;
+  $("#modal").dataset.evopen = "";
   $("#modal").classList.remove("sheet-full");
   document.body.classList.remove("modal-open");
   clearInterval(openModal.timer);
@@ -6767,7 +6768,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v63";
+const APP_BUILD = "dhq-shell-v64";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
