@@ -1,6 +1,7 @@
 // World Juniors results, read from the public Wikipedia tournament page (updated by editors during each game).
 // GET /api/wjc -> { at, games: [{ date, time, t1, t2, s1, s2, ot, periods, shots1, shots2, goalie1, goalie2, goals1, goals2, attendance }] }
-const PAGE = process.env.WJC_WIKI_PAGE || "2027_IIHF_World_Junior_Championship";
+const PAGES = (process.env.WJC_WIKI_PAGE || "2027_World_Junior_Ice_Hockey_Championships|2027_IIHF_World_Junior_Championship").split("|");
+let PAGE = PAGES[0];
 const UA = "DailyHQ/1.0 (https://dean-daily-hq.netlify.app; personal dashboard)";
 let cache: { at: number; body: string } | null = null;
 
@@ -53,9 +54,12 @@ export default async (req: Request) => {
   const dbg = new URL(req.url).searchParams.has("debug");
   if (!dbg && cache && Date.now() - cache.at < 45e3) return new Response(cache.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
   try {
-    const u = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(PAGE)}&prop=wikitext&format=json&formatversion=2&redirects=1`;
-    const r = await fetch(u, { headers: { "user-agent": UA, "api-user-agent": UA }, signal: AbortSignal.timeout(8000) });
-    const d = await r.json();
+    let d: any = null;
+    for (const pg of PAGES) {
+      const u = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pg)}&prop=wikitext&format=json&formatversion=2&redirects=1`;
+      d = await (await fetch(u, { headers: { "user-agent": UA, "api-user-agent": UA }, signal: AbortSignal.timeout(8000) })).json();
+      if (d?.parse?.wikitext) { PAGE = d.parse.title?.replace(/ /g, "_") || pg; break; }
+    }
     const wt: string = d?.parse?.wikitext || "";
     const games = blocks(wt).map((b) => {
       const f = fields(b);
