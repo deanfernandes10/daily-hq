@@ -2248,3 +2248,19 @@ body:has(.askbar) .as-launcher { display: none; }
 .evd-row span:nth-child(2) { display: flex; align-items: center; gap: 6px; font-weight: 600; } .evd-row img { width: 22px; height: 15px; object-fit: cover; border-radius: 2px; }
 .evd-row small { grid-column: 2; color: var(--muted); font-size: 12px; }
 .evd-links { display: flex; flex-wrap: wrap; gap: 8px; } .evd-links a { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; gap: 4px; align-items: center; }
+
+/* Tournament live scores */
+.ev-game .g-team .sc { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; font-size: 18px; }
+.ev-game .g-team.win .nm, .ev-game .g-team.win .sc { font-weight: 800; color: var(--text); }
+.ev-game.is-final .g-team:not(.win) .sc { opacity: .6; }
+.evd-score-big { display: flex; align-items: center; gap: 10px; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.evd-score-big b { font-size: 34px; opacity: .65; } .evd-score-big b.w { opacity: 1; } .evd-score-big i { opacity: .4; font-style: normal; font-size: 22px; }
+.evd-per { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.evd-stat { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.evd-stat span:last-child { text-align: right; } .evd-stat small { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.evd-goals { list-style: none; padding: 0; margin: 6px 0; } .evd-goals li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.evd-goals img { width: 20px; height: 14px; object-fit: cover; border-radius: 2px; flex: none; }
+.evd-src a { color: var(--accent); }
+.evd-tbl { width: 100%; border-collapse: collapse; font-size: 13px; } .evd-tbl th { color: var(--muted); font-weight: 700; font-size: 11px; text-align: center; padding: 4px 2px; }
+.evd-tbl td { text-align: center; padding: 7px 2px; border-top: 1px solid var(--line); } .evd-tbl td:first-child { text-align: left; display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.evd-tbl img { width: 20px; height: 14px; object-fit: cover; border-radius: 2px; } .evd-tbl tr.mine td { color: var(--accent); } .evd-tbl tr.cut td { border-bottom: 2px dashed var(--line); }

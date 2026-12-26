@@ -32,7 +32,8 @@ const TOURNAMENTS = {
     blurb: "IIHF World Junior Championship · Edmonton & Red Deer, Alberta · Dec 26 – Jan 5",
     listFrom: "2026-11-01", start: "2026-12-26", end: "2027-01-06",
     gameMins: 165, // a hockey game runs about 2¾ hours
-    teams: WJ_NAMES, flags: WJ_FLAGS, favs: ["CAN"],
+    teams: WJ_NAMES, flags: WJ_FLAGS, favs: ["CAN"], hcBase: 5803, // Hockey Canada game-summary ids (game 1 = 5803)
+    hcUrl: "https://www.hockeycanada.ca/en-ca/team-canada/men/junior/2026-27/world-championship/stats/game-summary/",
     tv: ["TSN", "RDS", "NHL Network"], // TSN/RDS in Canada, NHL Network in the US
     links: [["Hockey Canada", "https://www.hockeycanada.ca/en-ca/team-canada/men/junior/2026-27/world-championship"], ["TSN World Juniors", "https://www.tsn.ca/world-juniors"]],
     news: "World Juniors hockey",
@@ -70,18 +71,61 @@ const tourDone = (T) => Date.now() > new Date(`${T.end}T23:59:00-05:00`).getTime
 const tourListed = (T) => Date.now() >= new Date(`${T.listFrom}T00:00:00-05:00`).getTime() && !tourDone(T);
 for (const [k, T] of Object.entries(TOURNAMENTS)) if (tourListed(T)) LEAGUES[k] = { name: T.name, path: `event/${k}`, icon: T.icon, kind: "event", tour: k };
 const isListKind = (m) => !!m && (m.kind === "cricket" || m.kind === "event");
+// Live results for tournaments: /api/wjc reads the public Wikipedia page that editors update during games
+const evRes = { list: [], at: 0, src: "" };
+const MONTHS = { january: "01", february: "02", march: "03", april: "04", may: "05", june: "06", july: "07", august: "08", september: "09", october: "10", november: "11", december: "12" };
+const wikiDay = (d) => { const m = String(d).toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/); return m && MONTHS[m[2]] ? `${m[3]}-${MONTHS[m[2]]}-${m[1].padStart(2, "0")}` : ""; };
+async function loadEvRes() {
+  if (!Object.keys(LEAGUES).some((k) => LEAGUES[k].kind === "event" && cfg.sports.leagues.some((L) => L.key === k))) return;
+  evRes.at = Date.now(); // don't ask twice at once
+  try {
+    const d = await (await fetch("/api/wjc")).json();
+    if (!Array.isArray(d.games)) return;
+    const sig = JSON.stringify(d.games.map((g) => [g.t1, g.t2, g.s1, g.s2, g.ot]));
+    const changed = sig !== evRes.sig;
+    Object.assign(evRes, { list: d.games, at: Date.now(), src: d.source || "", sig });
+    if (changed) refreshEventLeagues();
+  } catch {}
+}
+function refreshEventLeagues() {
+  let any = false;
+  for (const r of data.sports || []) { const m = LEAGUES[r.L.key]; if (m?.kind === "event") { r.events = fetchEvent(m); any = true; } }
+  if (!any) return;
+  renderSports(); queueToday();
+  const md = $("#modal"); if (md && !md.hidden && md.dataset.evgame) openEventGame(md.dataset.evgame);
+}
+// poll: every minute while a game is on (or about to be), every 10 minutes otherwise
+function evPoll() {
+  const live = (data.sports || []).some((r) => LEAGUES[r.L.key]?.kind === "event" && (r.events || []).some((e) => { const t = new Date(e.date).getTime(); return Date.now() > t - 10 * 60e3 && Date.now() < t + 4 * 3600e3 && !(e.state === "post" && e.final); }));
+  clearTimeout(evPoll.t); evPoll.t = setTimeout(() => { if (!document.hidden) loadEvRes(); evPoll(); }, live ? 60e3 : 10 * 60e3);
+}
+setTimeout(() => { loadEvRes(); evPoll(); }, 2500);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - evRes.at > 50e3) loadEvRes(); });
+function evResultFor(T, t, a, h) {
+  const day = t.slice(0, 10), hhmm = t.slice(11, 16);
+  return evRes.list.find((g) => wikiDay(g.date) === day && (a && h ? [g.t1, g.t2].sort().join() === [a, h].sort().join() : g.time.replace(/^(\d):/, "0$1:").slice(0, 5) === hhmm));
+}
 function fetchEvent(m) {
   const T = TOURNAMENTS[m.tour], now = Date.now();
-  return T.games.map(([t, a, h, round, venue], i) => {
+  if (now - evRes.at > 55e3 && !evRes.busy) { evRes.busy = 1; setTimeout(() => loadEvRes().finally(() => { evRes.busy = 0; evPoll(); }), 0); }
+  return T.games.map(([t, a0, h0, round, venue], i) => {
     const start = new Date(evTZ(t)).getTime(), end = start + (T.gameMins || 150) * 60e3;
-    const state = now < start ? "pre" : now < end ? "in" : "post";
-    const team = (ab, ha) => ({ abbr: ab, name: ab ? T.teams[ab] || ab : ha === "home" ? "TBD" : "TBD", logo: ab && T.flags?.[ab] ? `https://flagcdn.com/w80/${T.flags[ab]}.png` : "", homeAway: ha, score: "" });
+    const res = evResultFor(T, t, a0, h0);
+    let a = a0, h = h0;
+    if (!a && res) { a = res.t1; h = res.t2; } // playoff matchup filled in from results
+    const flip = res && a0 && res.t1 === h0; // the result lists the teams the other way round
+    const sc = res && res.s1 != null ? (flip ? [res.s2, res.s1] : [res.s1, res.s2]) : null;
+    const final = !!sc && now > end;
+    // after the usual game length: final if there's a score, otherwise keep it "on now" a while longer (overtime, delays)
+    const state = now < start ? "pre" : now < end ? "in" : sc ? "post" : now < end + 90 * 60e3 ? "in" : "post";
+    const team = (ab, ha, k) => ({ abbr: ab, name: ab ? T.teams[ab] || ab : "TBD", logo: ab && T.flags?.[ab] ? `https://flagcdn.com/w80/${T.flags[ab]}.png` : "", homeAway: ha, score: sc ? String(sc[k]) : "", winner: final && sc && sc[k] > sc[1 - k] });
     const title = a && h ? `${T.teams[a]} vs ${T.teams[h]}` : `${T.short} ${round}`;
     return {
       id: `${m.tour}-${i}`, date: new Date(start).toISOString(), name: title, list: true, tour: m.tour, round,
-      state, detail: state === "in" ? "On now" : state === "post" ? "Played" : "",
+      state, final, ot: res?.ot || "", res: res ? { ...res, flip } : null, hcId: T.hcBase && !round.startsWith("Pre-") ? T.hcBase + T.games.filter((g) => !g[3].startsWith("Pre-")).findIndex((g) => g === T.games[i]) : 0,
+      detail: state === "in" ? (sc ? "Live" : "On now") : state === "post" ? (sc ? `Final${res.ot ? `/${res.ot}` : ""}` : "Played") : "",
       venue, note: round, broadcasts: round.startsWith("Pre-") ? [] : T.tv,
-      teams: [team(a, "away"), team(h, "home")],
+      teams: [team(a, "away", 0), team(h, "home", 1)],
       scoreLink: `https://www.google.com/search?q=${encodeURIComponent(`${title} ${T.short} ${new Date(start).getFullYear()} score`)}`,
     };
   });
@@ -101,25 +145,59 @@ function openEventGame(id) {
   const { e, L } = hit, T = TOURNAMENTS[e.tour] || {}, mine = L.teams || [];
   const [a, h] = e.teams;
   const team = (t) => `<div class="evd-team ${mine.includes(t.abbr) ? "mine" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span class="evd-tbd">?</span>`}<b>${esc(t.name)}</b>${mine.includes(t.abbr) ? `<small>★ Your team</small>` : ""}</div>`;
-  const status = e.state === "in" ? `<span class="pill live">ON NOW</span>` : e.state === "post" ? `<span class="pill final">Played</span>` : `<span class="pill">${esc(etWhen(e.date))}</span>`;
+  const hasSc = a.score !== "";
+  const status = hasSc ? `<div class="evd-score-big"><b class="${a.winner ? "w" : ""}">${esc(a.score)}</b><i>–</i><b class="${h.winner ? "w" : ""}">${esc(h.score)}</b></div><span class="pill ${e.state === "in" ? "live" : "final"}">${esc(e.detail)}</span>` : e.state === "in" ? `<span class="pill live">ON NOW</span>` : e.state === "post" ? `<span class="pill final">Played</span>` : `<span class="pill">${esc(etWhen(e.date))}</span>`;
+  const R = e.res, fl = R?.flip;
+  const pick = (x1, x2) => (fl ? [x2, x1] : [x1, x2]);
+  const statsHTML = R && hasSc ? (() => {
+    const [sh1, sh2] = pick(R.shots1, R.shots2), [g1, g2] = pick(R.goalie1, R.goalie2), [go1, go2] = pick(R.goals1, R.goals2);
+    const goals = (txt, t) => (txt || "").split("\n").map((x) => x.trim()).filter(Boolean).map((x) => `<li><img src="${esc(t.logo)}" alt=""><span>${esc(x)}</span></li>`).join("");
+    const gl = goals(go1, a) + goals(go2, h);
+    return `<h4 class="gd-h">${e.state === "in" ? "Live game" : "Game summary"}</h4>
+      ${R.periods ? `<p class="evd-per">By period: ${esc(fl ? R.periods.replace(/(\d+)–(\d+)/g, "$2–$1") : R.periods)}</p>` : ""}
+      ${sh1 || sh2 ? `<div class="evd-stat"><span>${esc(sh1 || "–")}</span><small>Shots</small><span>${esc(sh2 || "–")}</span></div>` : ""}
+      ${g1 || g2 ? `<div class="evd-stat"><span>${esc(g1 || "–")}</span><small>Goalies</small><span>${esc(g2 || "–")}</span></div>` : ""}
+      ${gl ? `<ul class="evd-goals">${gl}</ul>` : ""}
+      ${R.attendance ? `<p class="hint">Attendance: ${esc(R.attendance)}</p>` : ""}
+      <p class="hint evd-src">Updates every minute during games, from the public <a href="${esc(evRes.src)}" target="_blank" rel="noopener">Wikipedia tournament page</a> (edited live by fans — official numbers on Hockey Canada).</p>`;
+  })() : "";
+  const grp = /^Group [AB]$/.test(e.round) ? e.round : "";
+  const standHTML = grp ? (() => {
+    const games = findLeagueEvents(L.key).filter((x) => x.round === grp);
+    const tb = {};
+    for (const x of games) for (const t of x.teams) tb[t.abbr] ||= { t, gp: 0, w: 0, otw: 0, otl: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+    for (const x of games.filter((x) => x.final)) {
+      const [p, q] = x.teams, sp = +p.score, sq = +q.score, ot = !!x.ot;
+      for (const [me, op, m, o] of [[p, q, sp, sq], [q, p, sq, sp]]) {
+        const r = tb[me.abbr]; r.gp++; r.gf += m; r.ga += o;
+        if (m > o) { ot ? r.otw++ : r.w++; r.pts += ot ? 2 : 3; } else { ot ? r.otl++ : r.l++; r.pts += ot ? 1 : 0; }
+      }
+    }
+    const rows = Object.values(tb).sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf);
+    return `<h4 class="gd-h">${esc(grp)} standings</h4><table class="evd-tbl"><tr><th></th><th>GP</th><th>W</th><th>OTW</th><th>OTL</th><th>L</th><th>GD</th><th>PTS</th></tr>${rows.map((r, i) => `<tr class="${mine.includes(r.t.abbr) ? "mine" : ""} ${i === 3 ? "cut" : ""}"><td><img src="${esc(r.t.logo)}" alt="">${esc(r.t.abbr)}</td><td>${r.gp}</td><td>${r.w}</td><td>${r.otw}</td><td>${r.otl}</td><td>${r.l}</td><td>${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td><b>${r.pts}</b></td></tr>`).join("")}</table><p class="hint">Top 4 in each group reach the quarterfinals. 3 points for a regulation win, 2 for an OT/shootout win, 1 for an OT/shootout loss.</p>`;
+  })() : "";
   const others = (ab) => { if (!ab) return ""; const list = (findLeagueEvents(L.key) || []).filter((x) => x.id !== e.id && x.teams.some((t) => t.abbr === ab)); return list.length ? `<h4 class="gd-h">${esc(T.teams?.[ab] || ab)}'s games</h4><div class="evd-list">${list.map((x) => { const o = x.teams.find((t) => t.abbr !== ab); return `<button class="evd-row ${x.state}" data-evgame="${esc(x.id)}"><span>${esc(x.state === "post" ? "Played" : etWhen(x.date))}</span><span>${o?.logo ? `<img src="${esc(o.logo)}" alt="">` : ""}vs ${esc(o?.name || "TBD")}</span><small>${esc(x.round)}</small></button>`; }).join("")}</div>` : ""; };
   const city = /Edmonton/.test(e.venue) ? "Edmonton, AB" : /Red Deer/.test(e.venue) ? "Red Deer, AB" : "";
+  setTimeout(() => { const md = $("#modal"); if (md) md.dataset.evgame = id; }, 0);
+  if (Date.now() - evRes.at > 50e3) loadEvRes();
   openModal(`${T.icon || "🏒"} ${esc(T.short || "Tournament")}`, `
     <div class="evd-head">${team(a)}<div class="evd-mid">${status}<small>${esc(e.round)}</small></div>${team(h)}</div>
-    ${e.state !== "pre" ? `<a class="btn primary wide evd-score" href="${esc(e.scoreLink)}" target="_blank" rel="noopener">${e.state === "in" ? "🔴 Live score & play-by-play" : "📊 Final score & highlights"} ${ic("external-link", "xs")}</a>` : ""}
+    ${statsHTML}
+    ${e.state !== "pre" ? `<a class="btn ${hasSc ? "" : "primary"} wide evd-score" href="${esc(e.scoreLink)}" target="_blank" rel="noopener">${e.state === "in" ? "🔴 Live score & play-by-play" : "📊 Final score & highlights"} ${ic("external-link", "xs")}</a>` : ""}
     <div class="evd-facts"><div><span>🕒</span><b>${esc(etWhen(e.date))}</b><small>${esc(new Date(e.date).toLocaleTimeString("en-US", { timeZone: "America/Regina", hour: "numeric", minute: "2-digit" }))} Alberta time</small></div>
       <div><span>📍</span><b>${esc(e.venue.split(",")[0])}</b><small>${esc(city)}</small></div>
       <div><span>🏆</span><b>${esc(e.round)}</b><small>${esc(T.name || "")}</small></div></div>
     ${watchBlock(e.broadcasts.length ? e.broadcasts : [], e.name, e.state)}
     ${e.broadcasts.length ? `<p class="hint">In Canada: TSN and RDS (French). In the US: NHL Network.</p>` : ""}
+    ${standHTML}
     ${others(mine.find((x) => x === a.abbr || x === h.abbr)) || others(a.abbr)}
-    <h4 class="gd-h">More</h4><div class="evd-links">${(T.links || []).map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ${ic("external-link", "xs")}</a>`).join("")}<a href="https://news.google.com/search?q=${encodeURIComponent(`${e.name} world juniors`)}" target="_blank" rel="noopener">📰 Game news ${ic("external-link", "xs")}</a></div>`);
+    <h4 class="gd-h">More</h4><div class="evd-links">${e.hcId > 0 && T.hcUrl ? `<a href="${esc(T.hcUrl + e.hcId)}" target="_blank" rel="noopener">📋 Official game summary ${ic("external-link", "xs")}</a>` : ""}${(T.links || []).map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ${ic("external-link", "xs")}</a>`).join("")}<a href="https://news.google.com/search?q=${encodeURIComponent(`${e.name} world juniors`)}" target="_blank" rel="noopener">📰 Game news ${ic("external-link", "xs")}</a></div>`);
 }
 const findLeagueEvents = (key) => (data.sports || []).find((r) => r.L.key === key)?.events || [];
 function eventHTML(e, watched) {
   const T = TOURNAMENTS[e.tour] || {};
-  const pill = e.state === "in" ? `<span class="pill live">ON NOW</span>` : e.state === "post" ? `<span class="pill final">Played</span> ${esc(etWhen(e.date).replace(/ \d.*$/, ""))}` : `<span class="pill">${esc(etWhen(e.date))}</span>`;
-  const rows = e.teams.map((t) => `<div class="g-team ${watched.includes(t.abbr) ? "mine" : ""}">${t.logo ? `<img class="ev-flag" src="${esc(t.logo)}" alt="" loading="lazy">` : "<span></span>"}<span class="nm">${esc(t.name)}</span><span class="sc"></span></div>`).join("");
+  const pill = e.state === "in" ? `<span class="pill live">${e.teams[0].score !== "" ? "LIVE" : "ON NOW"}</span>` : e.state === "post" ? `<span class="pill final">${esc(e.detail)}</span> ${esc(etWhen(e.date).replace(/ \d.*$/, ""))}` : `<span class="pill">${esc(etWhen(e.date))}</span>`;
+  const rows = e.teams.map((t) => `<div class="g-team ${watched.includes(t.abbr) ? "mine" : ""} ${t.winner ? "win" : ""}">${t.logo ? `<img class="ev-flag" src="${esc(t.logo)}" alt="" loading="lazy">` : "<span></span>"}<span class="nm">${esc(t.name)}</span><span class="sc">${esc(t.score)}</span></div>`).join("");
   const meta = [];
   if (e.round) meta.push(`<b>${esc(e.round)}</b>`);
   if (e.state !== "post") meta.push(e.broadcasts.length ? `<span class="watch-chips">${e.state === "in" ? `<b class="watch-live">Watch:</b>` : ""}${watchChips(e.broadcasts)}</span>` : `<a class="watch-chip" href="${esc(watchSearch(`${e.name} ${T.short || ""}`))}" target="_blank" rel="noopener">${ic("search", "xs")}Find a stream</a>`);
@@ -1045,6 +1123,7 @@ async function loadSports() {
       }
     })
   );
+  for (const r of data.sports) if (LEAGUES[r.L.key]?.kind === "event") r.events = fetchEvent(LEAGUES[r.L.key]); // pick up results that arrived meanwhile
   anyLive = data.sports.some((r) => r.events?.some((e) => e.state === "in" || (voiceOn(e.id) && e.state === "pre" && new Date(e.date) - Date.now() < 15 * 60e3)));
   renderSports();
   voiceCheck();
@@ -3407,6 +3486,7 @@ function renderBrief() {
 
 // ============================================================ modal, game details, standings
 function openModal(title, html) {
+  if ($("#modal")) $("#modal").dataset.evgame = "";
   $("#modal").classList.remove("sheet-full");
   $("#modalTitle").innerHTML = title;
   $("#modalBody").innerHTML = html;
@@ -6687,7 +6767,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v62";
+const APP_BUILD = "dhq-shell-v63";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;

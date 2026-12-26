@@ -1,0 +1,80 @@
+// World Juniors results, read from the public Wikipedia tournament page (updated by editors during each game).
+// GET /api/wjc -> { at, games: [{ date, time, t1, t2, s1, s2, ot, periods, shots1, shots2, goalie1, goalie2, goals1, goals2, attendance }] }
+const PAGE = process.env.WJC_WIKI_PAGE || "2027_IIHF_World_Junior_Championship";
+const UA = "DailyHQ/1.0 (https://dean-daily-hq.netlify.app; personal dashboard)";
+let cache: { at: number; body: string } | null = null;
+
+const clean = (v = "") =>
+  v
+    .replace(/<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>/g, "")
+    .replace(/\{\{(?:nowrap|small|nobr)\|([^{}]*)\}\}/gi, "$1")
+    .replace(/\{\{[^{}]*\}\}/g, "")
+    .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
+    .replace(/\[https?:\/\/\S+\s([^\]]*)\]/g, "$1")
+    .replace(/'''?/g, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+const code = (v = "") => (v.match(/\{\{\s*(?:ih|ice ?hockey|flagicon)[^|}]*\|\s*([A-Z]{3})/i) || v.match(/\b(CAN|USA|SWE|FIN|CZE|SVK|SUI|GER|LAT|NOR|DEN|KAZ|AUT)\b/))?.[1]?.toUpperCase() || "";
+
+function blocks(wt: string) {
+  const out: string[] = [];
+  let i = 0;
+  while ((i = wt.search(/\{\{\s*IceHockeybox/i)) >= 0) {
+    let depth = 0, j = i;
+    for (; j < wt.length - 1; j++) {
+      if (wt[j] === "{" && wt[j + 1] === "{") { depth++; j++; }
+      else if (wt[j] === "}" && wt[j + 1] === "}") { depth--; j++; if (!depth) break; }
+    }
+    out.push(wt.slice(i, j + 1));
+    wt = wt.slice(j + 1);
+  }
+  return out;
+}
+function fields(b: string) {
+  const f: Record<string, string> = {};
+  let depth = 0, cur = "", parts: string[] = [];
+  const body = b.replace(/^\{\{\s*IceHockeybox/i, "").replace(/\}\}$/, "");
+  for (let k = 0; k < body.length; k++) {
+    const two = body.slice(k, k + 2);
+    if (two === "{{" || two === "[[") { depth++; cur += two; k++; continue; }
+    if (two === "}}" || two === "]]") { depth--; cur += two; k++; continue; }
+    if (body[k] === "|" && depth === 0) { parts.push(cur); cur = ""; continue; }
+    cur += body[k];
+  }
+  parts.push(cur);
+  for (const p of parts) { const m = p.match(/^\s*([a-z0-9_]+)\s*=([\s\S]*)$/i); if (m) f[m[1].toLowerCase()] = m[2].trim(); }
+  return f;
+}
+
+export default async () => {
+  if (cache && Date.now() - cache.at < 45e3) return new Response(cache.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
+  try {
+    const u = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(PAGE)}&prop=wikitext&format=json&formatversion=2&redirects=1`;
+    const r = await fetch(u, { headers: { "user-agent": UA, "api-user-agent": UA }, signal: AbortSignal.timeout(8000) });
+    const d = await r.json();
+    const wt: string = d?.parse?.wikitext || "";
+    const games = blocks(wt).map((b) => {
+      const f = fields(b);
+      const sc = clean(f.score || "").match(/(\d+)\s*[–—−-]\s*(\d+)/);
+      const extra = `${f.score || ""} ${f.periods || ""} ${f.progression || ""}`;
+      return {
+        date: clean(f.date || ""), time: clean(f.time || ""),
+        t1: code(f.team1), t2: code(f.team2),
+        s1: sc ? +sc[1] : null, s2: sc ? +sc[2] : null,
+        ot: /\bGWS\b|\bSO\b|shoot/i.test(extra) ? "SO" : /\bOT\b|overtime/i.test(extra) ? "OT" : "",
+        periods: clean(f.periods || ""), shots1: clean(f.shots1 || ""), shots2: clean(f.shots2 || ""),
+        goalie1: clean(f.goalie1 || ""), goalie2: clean(f.goalie2 || ""),
+        goals1: clean(f.goals1 || ""), goals2: clean(f.goals2 || ""), attendance: clean(f.attendance || ""),
+      };
+    }).filter((g) => g.t1 && g.t2);
+    const body = JSON.stringify({ at: Date.now(), source: `https://en.wikipedia.org/wiki/${PAGE}`, games });
+    cache = { at: Date.now(), body };
+    return new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
+  } catch {
+    return new Response(JSON.stringify({ error: "Results unavailable right now", games: [] }), { status: 502, headers: { "content-type": "application/json" } });
+  }
+};
+export const config = { path: "/api/wjc" };
