@@ -20,10 +20,11 @@ const clean = (v = "") =>
     .trim();
 const code = (v = "") => (v.match(/\{\{\s*(?:ih|ice ?hockey|flagicon)[^|}]*\|\s*([A-Z]{3})/i) || v.match(/\b(CAN|USA|SWE|FIN|CZE|SVK|SUI|GER|LAT|NOR|DEN|KAZ|AUT)\b/))?.[1]?.toUpperCase() || "";
 
+const to24 = (t: string) => { const m = t.match(/(\d{1,2})(?::(\d\d))?\s*([ap])\.?m?/i) || t.match(/(\d{1,2}):(\d\d)/); if (!m) return t; let h = +m[1]; const mm = m[2] || "00"; if (m[3]) { const pm = /p/i.test(m[3]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; } return `${String(h).padStart(2, "0")}:${mm}`; };
 function blocks(wt: string) {
   const out: string[] = [];
   let i = 0;
-  while ((i = wt.search(/\{\{\s*IceHockeybox/i)) >= 0) {
+  while ((i = wt.search(/\{\{\s*Ice ?hockey ?box/i)) >= 0) {
     let depth = 0, j = i;
     for (; j < wt.length - 1; j++) {
       if (wt[j] === "{" && wt[j + 1] === "{") { depth++; j++; }
@@ -37,7 +38,7 @@ function blocks(wt: string) {
 function fields(b: string) {
   const f: Record<string, string> = {};
   let depth = 0, cur = "", parts: string[] = [];
-  const body = b.replace(/^\{\{\s*IceHockeybox/i, "").replace(/\}\}$/, "");
+  const body = b.replace(/^\{\{\s*Ice ?hockey ?box/i, "").replace(/\}\}$/, "");
   for (let k = 0; k < body.length; k++) {
     const two = body.slice(k, k + 2);
     if (two === "{{" || two === "[[") { depth++; cur += two; k++; continue; }
@@ -66,7 +67,7 @@ export default async (req: Request) => {
       const sc = clean(f.score || "").match(/(\d+)\s*[–—−-]\s*(\d+)/);
       const extra = `${f.score || ""} ${f.periods || ""} ${f.progression || ""}`;
       return {
-        date: clean(f.date || ""), time: clean(f.time || ""),
+        date: clean(f.date || ""), time: to24(clean(f.time || "")),
         t1: code(f.team1), t2: code(f.team2),
         s1: sc ? +sc[1] : null, s2: sc ? +sc[2] : null,
         ot: /\bGWS\b|\bSO\b|shoot/i.test(extra) ? "SO" : /\bOT\b|overtime/i.test(extra) ? "OT" : "",
