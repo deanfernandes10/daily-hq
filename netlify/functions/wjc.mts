@@ -49,8 +49,9 @@ function fields(b: string) {
   return f;
 }
 
-export default async () => {
-  if (cache && Date.now() - cache.at < 45e3) return new Response(cache.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
+export default async (req: Request) => {
+  const dbg = new URL(req.url).searchParams.has("debug");
+  if (!dbg && cache && Date.now() - cache.at < 45e3) return new Response(cache.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
   try {
     const u = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(PAGE)}&prop=wikitext&format=json&formatversion=2&redirects=1`;
     const r = await fetch(u, { headers: { "user-agent": UA, "api-user-agent": UA }, signal: AbortSignal.timeout(8000) });
@@ -70,6 +71,11 @@ export default async () => {
         goals1: clean(f.goals1 || ""), goals2: clean(f.goals2 || ""), attendance: clean(f.attendance || ""),
       };
     }).filter((g) => g.t1 && g.t2);
+    if (dbg) {
+      const names = [...new Set([...wt.matchAll(/\{\{\s*([^|{}\n]+?)\s*\n?\|/g)].map((m) => m[1].trim()))].slice(0, 80);
+      const i = wt.search(/team1\s*=/);
+      return new Response(JSON.stringify({ title: d?.parse?.title, len: wt.length, error: d?.error, names, sample: i >= 0 ? wt.slice(Math.max(0, i - 400), i + 900) : wt.slice(0, 1500) }), { headers: { "content-type": "application/json" } });
+    }
     const body = JSON.stringify({ at: Date.now(), source: `https://en.wikipedia.org/wiki/${PAGE}`, games });
     cache = { at: Date.now(), body };
     return new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
