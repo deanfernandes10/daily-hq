@@ -32,35 +32,36 @@ const TOURNAMENTS = {
     blurb: "IIHF World Junior Championship · Edmonton & Red Deer, Alberta · Dec 26 – Jan 5",
     listFrom: "2026-11-01", start: "2026-12-26", end: "2027-01-06",
     gameMins: 165, // a hockey game runs about 2¾ hours
-    teams: WJ_NAMES, flags: WJ_FLAGS,
+    teams: WJ_NAMES, flags: WJ_FLAGS, favs: ["CAN"],
     tv: ["TSN", "RDS", "NHL Network"], // TSN/RDS in Canada, NHL Network in the US
     links: [["Hockey Canada", "https://www.hockeycanada.ca/en-ca/team-canada/men/junior/2026-27/world-championship"], ["TSN World Juniors", "https://www.tsn.ca/world-juniors"]],
     news: "World Juniors hockey",
+    // Times are Alberta local (ABT = UTC-6 year-round since Nov 2026), from Hockey Canada's schedule
     games: [
       // pre-tournament (exhibitions)
-      ["2026-12-17T21:00", "GER", "SUI", "Pre-tournament", "Cold Lake"], ["2026-12-18T21:30", "CAN", "FIN", "Pre-tournament", "Red Deer"],
-      ["2026-12-19T15:00", "SUI", "SVK", "Pre-tournament", "Camrose"], ["2026-12-19T21:00", "LAT", "GER", "Pre-tournament", "Lloydminster"],
-      ["2026-12-20T19:00", "CAN", "SWE", "Pre-tournament", "Red Deer"], ["2026-12-20T21:30", "SVK", "CZE", "Pre-tournament", "Red Deer"],
-      ["2026-12-21T21:00", "NOR", "GER", "Pre-tournament", "Blackfalds"], ["2026-12-21T21:00", "USA", "LAT", "Pre-tournament", "Red Deer"],
-      ["2026-12-22T19:00", "CAN", "SWE", "Pre-tournament", "Edmonton"], ["2026-12-22T21:00", "SUI", "FIN", "Pre-tournament", "Camrose"],
-      ["2026-12-23T15:00", "NOR", "SVK", "Pre-tournament", "Blackfalds"], ["2026-12-23T21:00", "CZE", "USA", "Pre-tournament", "Blackfalds"],
+      ["2026-12-17T19:00-06:00", "GER", "SUI", "Pre-tournament", "Cold Lake"], ["2026-12-18T19:30-06:00", "CAN", "FIN", "Pre-tournament", "Red Deer"],
+      ["2026-12-19T13:00-06:00", "SUI", "SVK", "Pre-tournament", "Camrose"], ["2026-12-19T19:00-06:00", "LAT", "GER", "Pre-tournament", "Lloydminster"],
+      ["2026-12-20T17:00-06:00", "CAN", "SWE", "Pre-tournament", "Red Deer"], ["2026-12-20T19:30-06:00", "SVK", "CZE", "Pre-tournament", "Red Deer"],
+      ["2026-12-21T19:00-06:00", "NOR", "GER", "Pre-tournament", "Blackfalds"], ["2026-12-21T19:00-06:00", "USA", "LAT", "Pre-tournament", "Red Deer"],
+      ["2026-12-22T17:00-06:00", "CAN", "SWE", "Pre-tournament", "Edmonton"], ["2026-12-22T19:00-06:00", "SUI", "FIN", "Pre-tournament", "Camrose"],
+      ["2026-12-23T13:00-06:00", "NOR", "SVK", "Pre-tournament", "Blackfalds"], ["2026-12-23T19:00-06:00", "CZE", "USA", "Pre-tournament", "Blackfalds"],
       // preliminary round — Group A in Red Deer (Marchant Crane Centrium), Group B in Edmonton (Rogers Place)
-      ["2026-12-26T14:00", "CZE", "NOR", "Group B", "Rogers Place, Edmonton"], ["2026-12-26T16:30", "SWE", "FIN", "Group A", "Marchant Crane Centrium, Red Deer"],
-      ["2026-12-26T19:00", "CAN", "SUI", "Group B", "Rogers Place, Edmonton"], ["2026-12-26T21:30", "USA", "GER", "Group A", "Marchant Crane Centrium, Red Deer"],
-      ["2026-12-27T14:00", "LAT", "CZE", "Group B", "Rogers Place, Edmonton"], ["2026-12-27T16:30", "SVK", "SWE", "Group A", "Marchant Crane Centrium, Red Deer"],
-      ["2026-12-27T19:00", "SUI", "NOR", "Group B", "Rogers Place, Edmonton"], ["2026-12-27T21:30", "GER", "FIN", "Group A", "Marchant Crane Centrium, Red Deer"],
-      ["2026-12-28T16:30", "SVK", "USA", "Group A", "Marchant Crane Centrium, Red Deer"], ["2026-12-28T19:00", "CAN", "LAT", "Group B", "Rogers Place, Edmonton"],
-      ["2026-12-29T14:00", "SUI", "CZE", "Group B", "Rogers Place, Edmonton"], ["2026-12-29T16:30", "FIN", "USA", "Group A", "Marchant Crane Centrium, Red Deer"],
-      ["2026-12-29T19:00", "NOR", "CAN", "Group B", "Rogers Place, Edmonton"], ["2026-12-29T21:30", "SWE", "GER", "Group A", "Marchant Crane Centrium, Red Deer"],
-      ["2026-12-30T15:00", "NOR", "LAT", "Group B", "Rogers Place, Edmonton"], ["2026-12-30T18:30", "GER", "SVK", "Group A", "Marchant Crane Centrium, Red Deer"],
-      ["2026-12-31T14:00", "LAT", "SUI", "Group B", "Rogers Place, Edmonton"], ["2026-12-31T16:30", "FIN", "SVK", "Group A", "Marchant Crane Centrium, Red Deer"],
-      ["2026-12-31T19:00", "CZE", "CAN", "Group B", "Rogers Place, Edmonton"], ["2026-12-31T21:30", "USA", "SWE", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-26T12:00-06:00", "CZE", "NOR", "Group B", "Rogers Place, Edmonton"], ["2026-12-26T14:30-06:00", "SWE", "FIN", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-26T17:00-06:00", "CAN", "SUI", "Group B", "Rogers Place, Edmonton"], ["2026-12-26T19:30-06:00", "USA", "GER", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-27T12:00-06:00", "LAT", "CZE", "Group B", "Rogers Place, Edmonton"], ["2026-12-27T14:30-06:00", "SVK", "SWE", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-27T17:00-06:00", "SUI", "NOR", "Group B", "Rogers Place, Edmonton"], ["2026-12-27T19:30-06:00", "GER", "FIN", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-28T14:30-06:00", "SVK", "USA", "Group A", "Marchant Crane Centrium, Red Deer"], ["2026-12-28T17:00-06:00", "CAN", "LAT", "Group B", "Rogers Place, Edmonton"],
+      ["2026-12-29T12:00-06:00", "SUI", "CZE", "Group B", "Rogers Place, Edmonton"], ["2026-12-29T14:30-06:00", "FIN", "USA", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-29T17:00-06:00", "NOR", "CAN", "Group B", "Rogers Place, Edmonton"], ["2026-12-29T19:30-06:00", "SWE", "GER", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-30T13:00-06:00", "NOR", "LAT", "Group B", "Rogers Place, Edmonton"], ["2026-12-30T16:30-06:00", "GER", "SVK", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-31T12:00-06:00", "LAT", "SUI", "Group B", "Rogers Place, Edmonton"], ["2026-12-31T14:30-06:00", "FIN", "SVK", "Group A", "Marchant Crane Centrium, Red Deer"],
+      ["2026-12-31T17:00-06:00", "CZE", "CAN", "Group B", "Rogers Place, Edmonton"], ["2026-12-31T19:30-06:00", "USA", "SWE", "Group A", "Marchant Crane Centrium, Red Deer"],
       // playoffs (matchups set after the group stage)
-      ["2027-01-02T12:00", "", "", "Relegation game · 5th A vs 5th B", "Rogers Place, Edmonton"],
-      ["2027-01-02T14:00", "", "", "Quarterfinal 1", "Marchant Crane Centrium, Red Deer"], ["2027-01-02T16:30", "", "", "Quarterfinal 2", "Rogers Place, Edmonton"],
-      ["2027-01-02T19:00", "", "", "Quarterfinal 3", "Marchant Crane Centrium, Red Deer"], ["2027-01-02T21:30", "", "", "Quarterfinal 4", "Rogers Place, Edmonton"],
-      ["2027-01-04T17:30", "", "", "Semifinal 1", "Rogers Place, Edmonton"], ["2027-01-04T21:30", "", "", "Semifinal 2", "Rogers Place, Edmonton"],
-      ["2027-01-05T17:30", "", "", "Bronze medal game", "Rogers Place, Edmonton"], ["2027-01-05T21:30", "", "", "Gold medal game", "Rogers Place, Edmonton"],
+      ["2027-01-02T10:00-06:00", "", "", "Relegation game · 5th A vs 5th B", "Rogers Place, Edmonton"],
+      ["2027-01-02T12:00-06:00", "", "", "Quarterfinal 1", "Marchant Crane Centrium, Red Deer"], ["2027-01-02T14:30-06:00", "", "", "Quarterfinal 2", "Rogers Place, Edmonton"],
+      ["2027-01-02T17:00-06:00", "", "", "Quarterfinal 3", "Marchant Crane Centrium, Red Deer"], ["2027-01-02T19:30-06:00", "", "", "Quarterfinal 4", "Rogers Place, Edmonton"],
+      ["2027-01-04T15:30-06:00", "", "", "Semifinal 1", "Rogers Place, Edmonton"], ["2027-01-04T19:30-06:00", "", "", "Semifinal 2", "Rogers Place, Edmonton"],
+      ["2027-01-05T15:30-06:00", "", "", "Bronze medal game", "Rogers Place, Edmonton"], ["2027-01-05T19:30-06:00", "", "", "Gold medal game", "Rogers Place, Edmonton"],
     ],
   },
 };
@@ -85,16 +86,46 @@ function fetchEvent(m) {
     };
   });
 }
+// Tournament times are always shown in Eastern Time
+const ET = "America/New_York";
+const etTime = (iso) => `${new Date(iso).toLocaleTimeString("en-US", { timeZone: ET, hour: "numeric", minute: "2-digit" })} ET`;
+const etDayKey = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: ET });
+function etWhen(iso) {
+  const k = etDayKey(iso), today = etDayKey(new Date()), tmr = etDayKey(addDays(1));
+  const day = k === today ? "Today" : k === tmr ? "Tomorrow" : new Date(iso).toLocaleDateString("en-US", { timeZone: ET, weekday: "short", month: "short", day: "numeric" });
+  return `${day} ${etTime(iso)}`;
+}
+const findEventGame = (id) => { for (const r of data.sports || []) { const e = (r.events || []).find((x) => x.id === id); if (e) return { e, L: r.L }; } return null; };
+function openEventGame(id) {
+  const hit = findEventGame(id); if (!hit) return;
+  const { e, L } = hit, T = TOURNAMENTS[e.tour] || {}, mine = L.teams || [];
+  const [a, h] = e.teams;
+  const team = (t) => `<div class="evd-team ${mine.includes(t.abbr) ? "mine" : ""}">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : `<span class="evd-tbd">?</span>`}<b>${esc(t.name)}</b>${mine.includes(t.abbr) ? `<small>★ Your team</small>` : ""}</div>`;
+  const status = e.state === "in" ? `<span class="pill live">ON NOW</span>` : e.state === "post" ? `<span class="pill final">Played</span>` : `<span class="pill">${esc(etWhen(e.date))}</span>`;
+  const others = (ab) => { if (!ab) return ""; const list = (findLeagueEvents(L.key) || []).filter((x) => x.id !== e.id && x.teams.some((t) => t.abbr === ab)); return list.length ? `<h4 class="gd-h">${esc(T.teams?.[ab] || ab)}'s games</h4><div class="evd-list">${list.map((x) => { const o = x.teams.find((t) => t.abbr !== ab); return `<button class="evd-row ${x.state}" data-evgame="${esc(x.id)}"><span>${esc(x.state === "post" ? "Played" : etWhen(x.date))}</span><span>${o?.logo ? `<img src="${esc(o.logo)}" alt="">` : ""}vs ${esc(o?.name || "TBD")}</span><small>${esc(x.round)}</small></button>`; }).join("")}</div>` : ""; };
+  const city = /Edmonton/.test(e.venue) ? "Edmonton, AB" : /Red Deer/.test(e.venue) ? "Red Deer, AB" : "";
+  openModal(`${T.icon || "🏒"} ${esc(T.short || "Tournament")}`, `
+    <div class="evd-head">${team(a)}<div class="evd-mid">${status}<small>${esc(e.round)}</small></div>${team(h)}</div>
+    ${e.state !== "pre" ? `<a class="btn primary wide evd-score" href="${esc(e.scoreLink)}" target="_blank" rel="noopener">${e.state === "in" ? "🔴 Live score & play-by-play" : "📊 Final score & highlights"} ${ic("external-link", "xs")}</a>` : ""}
+    <div class="evd-facts"><div><span>🕒</span><b>${esc(etWhen(e.date))}</b><small>${esc(new Date(e.date).toLocaleTimeString("en-US", { timeZone: "America/Regina", hour: "numeric", minute: "2-digit" }))} Alberta time</small></div>
+      <div><span>📍</span><b>${esc(e.venue.split(",")[0])}</b><small>${esc(city)}</small></div>
+      <div><span>🏆</span><b>${esc(e.round)}</b><small>${esc(T.name || "")}</small></div></div>
+    ${watchBlock(e.broadcasts.length ? e.broadcasts : [], e.name, e.state)}
+    ${e.broadcasts.length ? `<p class="hint">In Canada: TSN and RDS (French). In the US: NHL Network.</p>` : ""}
+    ${others(mine.find((x) => x === a.abbr || x === h.abbr)) || others(a.abbr)}
+    <h4 class="gd-h">More</h4><div class="evd-links">${(T.links || []).map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ${ic("external-link", "xs")}</a>`).join("")}<a href="https://news.google.com/search?q=${encodeURIComponent(`${e.name} world juniors`)}" target="_blank" rel="noopener">📰 Game news ${ic("external-link", "xs")}</a></div>`);
+}
+const findLeagueEvents = (key) => (data.sports || []).find((r) => r.L.key === key)?.events || [];
 function eventHTML(e, watched) {
   const T = TOURNAMENTS[e.tour] || {};
-  const pill = e.state === "in" ? `<span class="pill live">ON NOW</span>` : e.state === "post" ? `<span class="pill final">Played</span> ${esc(dayLabel(e.date))}` : `<span class="pill">${esc(when(e.date))}</span>`;
+  const pill = e.state === "in" ? `<span class="pill live">ON NOW</span>` : e.state === "post" ? `<span class="pill final">Played</span> ${esc(etWhen(e.date).replace(/ \d.*$/, ""))}` : `<span class="pill">${esc(etWhen(e.date))}</span>`;
   const rows = e.teams.map((t) => `<div class="g-team ${watched.includes(t.abbr) ? "mine" : ""}">${t.logo ? `<img class="ev-flag" src="${esc(t.logo)}" alt="" loading="lazy">` : "<span></span>"}<span class="nm">${esc(t.name)}</span><span class="sc"></span></div>`).join("");
   const meta = [];
   if (e.round) meta.push(`<b>${esc(e.round)}</b>`);
   if (e.state !== "post") meta.push(e.broadcasts.length ? `<span class="watch-chips">${e.state === "in" ? `<b class="watch-live">Watch:</b>` : ""}${watchChips(e.broadcasts)}</span>` : `<a class="watch-chip" href="${esc(watchSearch(`${e.name} ${T.short || ""}`))}" target="_blank" rel="noopener">${ic("search", "xs")}Find a stream</a>`);
   if (e.state === "pre" && e.venue) meta.push(esc(e.venue));
   if (e.state !== "pre") meta.push(`<a href="${esc(e.scoreLink)}" target="_blank" rel="noopener">${e.state === "in" ? "Live score" : "Final score"} ${ic("external-link", "xs")}</a>`);
-  return `<div class="game cricket ev-game ${e.state === "in" ? "is-live" : e.state === "post" ? "is-final" : ""}"><div class="g-status">${pill}</div>${rows}<div class="g-meta">${meta.join("<span>·</span>")}</div></div>`;
+  return `<div class="game cricket ev-game ${e.state === "in" ? "is-live" : e.state === "post" ? "is-final" : ""}" data-evgame="${esc(e.id)}" role="button" tabindex="0"><div class="g-status">${pill}</div>${rows}<div class="g-meta">${meta.join("<span>·</span>")}</div></div>`;
 }
 const listGameHTML = (g, watched) => (g.list ? eventHTML(g, watched) : cricketHTML(g, watched));
 function eventPick(L, events) {
@@ -1448,7 +1479,7 @@ function leagueSchedHTML(L, events, selOverride) {
       const a = e.teams.find((t) => t.homeAway === "away") || e.teams[0], h = e.teams.find((t) => t.homeAway === "home") || e.teams[1];
       if (!a || !h) return "";
       const isM = e.teams.some((t) => mine.includes(t.abbr));
-      return `<div class="sch-row ${isM ? "mine" : ""}" ${isListKind(meta) ? "" : `data-game="${esc(e.id)}" data-path="${esc(path)}" role="button" tabindex="0"`}><span class="sch-d">${e.state === "in" ? `<span class="pill live">LIVE</span>` : esc(schedTime(e.date))}</span><span class="sch-o">${a.logo ? `<img src="${esc(a.logo)}" alt="" loading="lazy">` : ""}${esc(a.name)} <i>@</i> ${h.logo ? `<img src="${esc(h.logo)}" alt="" loading="lazy">` : ""}${esc(h.name)}</span>${e.broadcasts?.length ? `<span class="sch-tv">${esc(e.broadcasts.slice(0, 2).join(", "))}</span>` : ""}</div>`;
+      return `<div class="sch-row ${isM ? "mine" : ""}" ${isListKind(meta) ? (e.list ? `data-evgame="${esc(e.id)}" role="button" tabindex="0"` : "") : `data-game="${esc(e.id)}" data-path="${esc(path)}" role="button" tabindex="0"`}><span class="sch-d">${e.state === "in" ? `<span class="pill live">LIVE</span>` : esc(e.list ? etTime(e.date) : schedTime(e.date))}</span><span class="sch-o">${a.logo ? `<img src="${esc(a.logo)}" alt="" loading="lazy">` : ""}${esc(a.name)} <i>@</i> ${h.logo ? `<img src="${esc(h.logo)}" alt="" loading="lazy">` : ""}${esc(h.name)}</span>${e.broadcasts?.length ? `<span class="sch-tv">${esc(e.broadcasts.slice(0, 2).join(", "))}</span>` : ""}</div>`;
     }).join("")}`).join("");
   const chosen = schedTeams(L);
   const allGames = (games || `<div class="empty">No ${esc(meta.name)} games in the next week.</div>`) +
@@ -4977,7 +5008,7 @@ function upNextRow(x) {
     const sc = e.state !== "pre" ? ` <b>${esc(a.score)}–${esc(h.score)}</b>` : "";
     const sub = e.state === "in" ? esc(e.detail) : x.final ? "Final" : (e.broadcasts || []).slice(0, 2).join(", ");
     const path = LEAGUES[x.L.key]?.path || "";
-    return `<div class="un-row" ${e.list || e.cricket || e.golf ? "" : `data-game="${esc(e.id)}" data-path="${esc(path)}" role="button" tabindex="0"`}><span class="un-when">${x.final ? "<span>Final</span>" : when}</span><span class="un-ic">${a.logo ? `<img src="${esc(a.logo)}" alt="">` : ic("trophy", "xs")}</span><span class="un-t"><b>${esc(a.abbr || a.name)} @ ${esc(h.abbr || h.name)}${sc}</b><small>${esc(sub)}</small></span></div>`;
+    return `<div class="un-row" ${e.list ? `data-evgame="${esc(e.id)}" role="button" tabindex="0"` : e.cricket || e.golf ? "" : `data-game="${esc(e.id)}" data-path="${esc(path)}" role="button" tabindex="0"`}><span class="un-when">${x.final ? "<span>Final</span>" : when}</span><span class="un-ic">${a.logo ? `<img src="${esc(a.logo)}" alt="">` : ic("trophy", "xs")}</span><span class="un-t"><b>${esc(a.abbr || a.name)} @ ${esc(h.abbr || h.name)}${sc}</b><small>${esc(sub)}</small></span></div>`;
   }
   if (x.kind === "todo") return `<div class="un-row"><span class="un-when">${when}</span><button class="un-ic td-chk" data-todo-done="${x.td.id}" aria-label="Mark done"></button><span class="un-t"><b>${esc(x.td.text)}</b><small>To-do</small></span></div>`;
   if (x.kind === "wx") return `<div class="un-row" data-wgo="weather"><span class="un-when">${when}</span><span class="un-ic wx">${ic(x.icon, "xs")}</span><span class="un-t"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></div>`;
@@ -4991,6 +5022,13 @@ function widgetList() {
     if (!cfg.widgets.some((w) => w.type === "upnext")) cfg.widgets.unshift({ id: wid(), type: "upnext", size: "l" });
     if (!cfg.widgets.some((w) => w.type === "todos")) cfg.widgets.splice(Math.min(3, cfg.widgets.length), 0, { id: wid(), type: "todos", size: "m" });
     save();
+  }
+  if (!cfg.wjcCan && LEAGUES.wjc2027) { // World Juniors with Canada as a favourite
+    cfg.wjcCan = 1;
+    let L = cfg.sports.leagues.find((x) => x.key === "wjc2027");
+    if (!L && jobsOn()) { L = { key: "wjc2027", teams: [], showAll: true }; cfg.sports.leagues.unshift(L); }
+    if (L && !(L.teams || []).includes("CAN")) L.teams = [...(L.teams || []), "CAN"];
+    save(); setTimeout(() => loadSports?.(), 50);
   }
   if (!cfg.todayV3) { cfg.todayV3 = 1; if (jobsOn() && !cfg.widgets.some((w) => w.type === "jobs")) cfg.widgets.splice(Math.min(2, cfg.widgets.length), 0, { id: wid(), type: "jobs", size: "m" }); if (!cfg.widgets.some((w) => w.type === "watch")) cfg.widgets.push({ id: wid(), type: "watch", size: "m" }); save(); }
   return cfg.widgets.filter((w) => W_TYPES[w.type] && (!W_TYPES[w.type].owner || jobsOn()));
@@ -5578,6 +5616,8 @@ function toggleFlag(obj, key, id, box, btn) {
 // ============================================================ main page events
 document.addEventListener("click", async (e) => {
   const t = e.target;
+  const evg = t.closest("[data-evgame]");
+  if (evg && !wEdit && !t.closest("a")) { e.preventDefault(); openEventGame(evg.dataset.evgame); return; }
   const tdd = t.closest("[data-todo-done]");
   if (tdd) { e.preventDefault(); e.stopPropagation(); const it = todoList().find((x) => x.id === tdd.dataset.todoDone); if (it) { it.done = !it.done; it.doneAt = Date.now(); save(); rerenderTodos(); if (it.done) toast("Done ✓"); } return; }
   const tdx = t.closest("[data-todo-del]");
@@ -5707,7 +5747,7 @@ document.addEventListener("click", async (e) => {
     save(); renderNews(); return;
   }
   const eva = t.closest("[data-ev-add]");
-  if (eva) { const k = eva.dataset.evAdd; if (!cfg.sports.leagues.some((x) => x.key === k)) cfg.sports.leagues.unshift({ key: k, teams: [], showAll: true }); save(); toast(`${LEAGUES[k].name} added — pick countries in Customize → Sports`); loadSports(); return; }
+  if (eva) { const k = eva.dataset.evAdd; if (!cfg.sports.leagues.some((x) => x.key === k)) cfg.sports.leagues.unshift({ key: k, teams: [...(TOURNAMENTS[k]?.favs || [])], showAll: true }); save(); toast(`${LEAGUES[k].name} added — pick countries in Customize → Sports`); loadSports(); return; }
   const evh = t.closest("[data-ev-hide]");
   if (evh) { cfg.sports.hideEvents = [...(cfg.sports.hideEvents || []), evh.dataset.evHide]; save(); renderSports(); return; }
   const stb = t.closest("[data-standings]");
@@ -6647,7 +6687,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v61";
+const APP_BUILD = "dhq-shell-v62";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;

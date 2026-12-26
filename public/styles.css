@@ -2227,3 +2227,24 @@ body:has(.askbar) .as-launcher { display: none; }
 .more-sec b { font-weight: 700; }
 .td-t small, .un-t small, .jb-t small, .more-sec small, .md-t .mini-btn, .w-h small, .card-head h2 small, .modal-h h3 small, .lg-name small { font-family: Inter, system-ui, sans-serif; letter-spacing: 0; }
 .fw-steps { padding-left: 20px; line-height: 1.5; } .fw-conn { display: flex; gap: 8px; margin: 12px 0; } .fw-conn input { flex: 1; min-width: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: 10px 12px; font-size: 16px; }
+
+/* Tournament game details */
+.ev-game { cursor: pointer; }
+.evd-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 4px 0 14px; }
+.evd-team { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.evd-team img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.evd-team b { font-family: var(--serif); font-size: 17px; }
+.evd-team small { color: var(--accent); font-weight: 700; font-size: 12px; }
+.evd-team.mine b { color: var(--accent); }
+.evd-tbd { width: 64px; height: 44px; border-radius: 6px; border: 1px dashed var(--line); display: grid; place-items: center; color: var(--muted); font-weight: 800; }
+.evd-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; } .evd-mid small { color: var(--muted); font-size: 12px; max-width: 110px; }
+.evd-score { margin-bottom: 12px; justify-content: center; }
+.evd-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.evd-facts > div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.evd-facts span { font-size: 18px; } .evd-facts b { font-size: 13.5px; } .evd-facts small { color: var(--muted); font-size: 11.5px; }
+.evd-list { display: flex; flex-direction: column; }
+.evd-row { display: grid; grid-template-columns: 118px 1fr; gap: 2px 10px; align-items: center; padding: 9px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); text-align: left; font-size: 14px; }
+.evd-row span:first-child { font-weight: 700; font-size: 12.5px; color: var(--muted); }
+.evd-row span:nth-child(2) { display: flex; align-items: center; gap: 6px; font-weight: 600; } .evd-row img { width: 22px; height: 15px; object-fit: cover; border-radius: 2px; }
+.evd-row small { grid-column: 2; color: var(--muted); font-size: 12px; }
+.evd-links { display: flex; flex-wrap: wrap; gap: 8px; } .evd-links a { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; gap: 4px; align-items: center; }
