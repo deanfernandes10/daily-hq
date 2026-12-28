@@ -2264,3 +2264,5 @@ body:has(.askbar) .as-launcher { display: none; }
 .evd-tbl { width: 100%; border-collapse: collapse; font-size: 13px; } .evd-tbl th { color: var(--muted); font-weight: 700; font-size: 11px; text-align: center; padding: 4px 2px; }
 .evd-tbl td { text-align: center; padding: 7px 2px; border-top: 1px solid var(--line); } .evd-tbl td:first-child { text-align: left; display: flex; align-items: center; gap: 6px; font-weight: 700; }
 .evd-tbl img { width: 20px; height: 14px; object-fit: cover; border-radius: 2px; } .evd-tbl tr.mine td { color: var(--accent); } .evd-tbl tr.cut td { border-bottom: 2px dashed var(--line); }
+.wg-row.wg-ev img { object-fit: cover; border-radius: 4px; height: 22px !important; width: 32px !important; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.ev-game .g-team img { width: 34px; height: 24px; object-fit: cover; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }

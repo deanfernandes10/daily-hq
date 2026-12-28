@@ -194,16 +194,17 @@ function openEventGame(id) {
     <h4 class="gd-h">More</h4><div class="evd-links">${e.hcId > 0 && T.hcUrl ? `<a href="${esc(T.hcUrl + e.hcId)}" target="_blank" rel="noopener">📋 Official game summary ${ic("external-link", "xs")}</a>` : ""}${(T.links || []).map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ${ic("external-link", "xs")}</a>`).join("")}<a href="https://news.google.com/search?q=${encodeURIComponent(`${e.name} world juniors`)}" target="_blank" rel="noopener">📰 Game news ${ic("external-link", "xs")}</a></div>`);
 }
 const findLeagueEvents = (key) => (data.sports || []).find((r) => r.L.key === key)?.events || [];
+// Tournament games use the same card as NHL games (flags in place of logos, ET times)
 function eventHTML(e, watched) {
   const T = TOURNAMENTS[e.tour] || {};
-  const pill = e.state === "in" ? `<span class="pill live">${e.teams[0].score !== "" ? "LIVE" : "ON NOW"}</span>` : e.state === "post" ? `<span class="pill final">${esc(e.detail)}</span> ${esc(etWhen(e.date).replace(/ \d.*$/, ""))}` : `<span class="pill">${esc(etWhen(e.date))}</span>`;
-  const rows = e.teams.map((t) => `<div class="g-team ${watched.includes(t.abbr) ? "mine" : ""} ${t.winner ? "win" : ""}">${t.logo ? `<img class="ev-flag" src="${esc(t.logo)}" alt="" loading="lazy">` : "<span></span>"}<span class="nm">${esc(t.name)}</span><span class="sc">${esc(t.score)}</span></div>`).join("");
-  const meta = [];
-  if (e.round) meta.push(`<b>${esc(e.round)}</b>`);
-  if (e.state !== "post") meta.push(e.broadcasts.length ? `<span class="watch-chips">${e.state === "in" ? `<b class="watch-live">Watch:</b>` : ""}${watchChips(e.broadcasts)}</span>` : `<a class="watch-chip" href="${esc(watchSearch(`${e.name} ${T.short || ""}`))}" target="_blank" rel="noopener">${ic("search", "xs")}Find a stream</a>`);
-  if (e.state === "pre" && e.venue) meta.push(esc(e.venue));
-  if (e.state !== "pre") meta.push(`<a href="${esc(e.scoreLink)}" target="_blank" rel="noopener">${e.state === "in" ? "Live score" : "Final score"} ${ic("external-link", "xs")}</a>`);
-  return `<div class="game cricket ev-game ${e.state === "in" ? "is-live" : e.state === "post" ? "is-final" : ""}" data-evgame="${esc(e.id)}" role="button" tabindex="0"><div class="g-status">${pill}</div>${rows}<div class="g-meta">${meta.join("<span>·</span>")}</div></div>`;
+  const g = { ...e, detail: e.state === "in" ? "" : e.detail, note: e.round, link: e.state !== "pre" ? e.scoreLink : "", broadcasts: e.state === "post" ? [] : e.broadcasts, venue: e.state === "pre" ? e.venue.split(",")[0] : "" };
+  let html = gameHTML(g, watched)
+    .replace(/data-game="[^"]*" data-path="[^"]*"/, `data-evgame="${esc(e.id)}"`)
+    .replace('class="game ', 'class="game ev-game ')
+    .replace(`<span class="pill">${esc(when(e.date))}</span>`, `<span class="pill">${esc(etWhen(e.date))}</span>`)
+    .replace(`${esc(dayLabel(e.date))}`, esc(etWhen(e.date).replace(/ \d.*$/, "")));
+  if (e.state === "pre" && !e.broadcasts.length) html = html.replace('<div class="g-meta">', `<div class="g-meta"><a class="watch-chip" href="${esc(watchSearch(`${e.name} ${T.short || ""}`))}" target="_blank" rel="noopener">${ic("search", "xs")}Find a stream</a><span>·</span>`);
+  return html.replace(">Game " , ">" + (e.state === "in" ? "Live score " : "Score & highlights "));
 }
 const listGameHTML = (g, watched) => (g.list ? eventHTML(g, watched) : cricketHTML(g, watched));
 function eventPick(L, events) {
@@ -5120,7 +5121,7 @@ function teamGameRows(only) {
   const rows = [];
   for (const r of data.sports || []) {
     const L = r.L, meta = LEAGUES[L.key];
-    if (!meta || meta.kind) continue;
+    if (!meta || (meta.kind && meta.kind !== "event")) continue;
     for (const ab of L.teams || []) {
       if (only && `${L.key}|${ab}` !== only) continue;
       const evs = (r.events || []).filter((e) => e.teams?.some((t) => t.abbr === ab)).sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -5143,9 +5144,10 @@ function wGameRow(x, big) {
   const lgOf = (t) => (teamCache[x.key] || []).find((y) => y.abbr === t?.abbr)?.logo || t?.logo;
   const logo = (t) => { const lg = lgOf(t); return lg ? `<img src="${esc(lg)}" alt="">` : big ? "" : `<span class="wg-ab">${esc(t?.abbr || "")}</span>`; };
   const fav = (t) => (cfg.sports.leagues.find((l) => l.key === x.key)?.teams || []).includes(t?.abbr) ? `<i class="wg-star">★</i>` : "";
-  const mid = e.state === "in" ? `<span class="wg-live">${esc(e.detail || "LIVE")}</span>` : e.state === "post" ? `<span class="wg-fin">Final<small>${esc(new Date(e.date).toLocaleDateString([], { month: "numeric", day: "numeric" }))}</small></span>` : `<span class="wg-time">${esc(sameDay(new Date(e.date), new Date()) ? schedTime(e.date) : `${schedDay(e.date).replace(/,.*/, "")}`)}${sameDay(new Date(e.date), new Date()) ? "" : `<small>${esc(schedTime(e.date))}</small>`}</span>`;
+  const evt = !!e.list, tm = (d) => (evt ? etTime(d).replace(" ET", "") : schedTime(d));
+  const mid = e.state === "in" ? `<span class="wg-live">${esc(evt ? "LIVE" : e.detail || "LIVE")}</span>` : e.state === "post" ? `<span class="wg-fin">${evt ? esc(e.teams[0].score !== "" ? e.detail : "Final") : "Final"}<small>${esc(new Date(e.date).toLocaleDateString([], { month: "numeric", day: "numeric" }))}</small></span>` : `<span class="wg-time">${esc(sameDay(new Date(e.date), new Date()) ? tm(e.date) : `${schedDay(e.date).replace(/,.*/, "")}`)}${sameDay(new Date(e.date), new Date()) ? "" : `<small>${esc(tm(e.date))}</small>`}</span>`;
   const sc = (t) => (e.state === "pre" ? "" : `<b class="wg-sc ${e.state === "post" && t?.winner ? "win" : ""}">${esc(t?.score ?? "")}</b>`);
-  return `<div class="wg-row" data-game="${esc(e.id)}" data-path="${esc(LEAGUES[x.key].path)}">${fav(a)}${logo(a)}${big ? `<span class="wg-tn">${esc(a?.abbr || "")}</span>` : ""}${sc(a)}${mid}${sc(h)}${big ? `<span class="wg-tn r">${esc(h?.abbr || "")}</span>` : ""}${logo(h)}${fav(h)}</div>`;
+  return `<div class="wg-row ${evt ? "wg-ev" : ""}" ${evt ? `data-evgame="${esc(e.id)}"` : `data-game="${esc(e.id)}" data-path="${esc(LEAGUES[x.key].path)}"`}>${fav(a)}${logo(a)}${big ? `<span class="wg-tn">${esc(a?.abbr || "")}</span>` : ""}${sc(a)}${mid}${sc(h)}${big ? `<span class="wg-tn r">${esc(h?.abbr || "")}</span>` : ""}${logo(h)}${fav(h)}</div>`;
 }
 function wInner(w) {
   const S = w.size, big = S !== "s";
@@ -6768,7 +6770,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v64";
+const APP_BUILD = "dhq-shell-v65";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
