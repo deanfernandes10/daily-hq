@@ -74,7 +74,14 @@ const isListKind = (m) => !!m && (m.kind === "cricket" || m.kind === "event");
 // Live results for tournaments: /api/wjc reads the public Wikipedia page that editors update during games
 const evRes = { list: [], at: 0, src: "" };
 const MONTHS = { january: "01", february: "02", march: "03", april: "04", may: "05", june: "06", july: "07", august: "08", september: "09", october: "10", november: "11", december: "12" };
-const wikiDay = (d) => { const m = String(d).toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/); return m && MONTHS[m[2]] ? `${m[3]}-${MONTHS[m[2]]}-${m[1].padStart(2, "0")}` : ""; };
+// Wikipedia dates come as "26 December 2026", "December 26, 2026" or 2026-12-26
+const wikiDay = (d) => {
+  const x = String(d).toLowerCase().replace(/,/g, " ");
+  let m = x.match(/(\d{4})-(\d\d)-(\d\d)/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = x.match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/); if (m && MONTHS[m[2]]) return `${m[3]}-${MONTHS[m[2]]}-${m[1].padStart(2, "0")}`;
+  m = x.match(/([a-z]+)\s+(\d{1,2})\s+(\d{4})/); if (m && MONTHS[m[1]]) return `${m[3]}-${MONTHS[m[1]]}-${m[2].padStart(2, "0")}`;
+  return "";
+};
 async function loadEvRes() {
   if (!Object.keys(LEAGUES).some((k) => LEAGUES[k].kind === "event" && cfg.sports.leagues.some((L) => L.key === k))) return;
   evRes.at = Date.now(); // don't ask twice at once
@@ -134,6 +141,7 @@ function fetchEvent(m) {
 const ET = "America/New_York";
 const etTime = (iso) => `${new Date(iso).toLocaleTimeString("en-US", { timeZone: ET, hour: "numeric", minute: "2-digit" })} ET`;
 const etDayKey = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: ET });
+const etDayLabel = (iso) => { const k = etDayKey(iso); return k === etDayKey(new Date()) ? "Today" : k === etDayKey(addDays(-1)) ? "Yesterday" : new Date(iso).toLocaleDateString("en-US", { timeZone: ET, weekday: "short", month: "short", day: "numeric" }); };
 function etWhen(iso) {
   const k = etDayKey(iso), today = etDayKey(new Date()), tmr = etDayKey(addDays(1));
   const day = k === today ? "Today" : k === tmr ? "Tomorrow" : new Date(iso).toLocaleDateString("en-US", { timeZone: ET, weekday: "short", month: "short", day: "numeric" });
@@ -202,7 +210,7 @@ function eventHTML(e, watched) {
     .replace(/data-game="[^"]*" data-path="[^"]*"/, `data-evgame="${esc(e.id)}"`)
     .replace('class="game ', 'class="game ev-game ')
     .replace(`<span class="pill">${esc(when(e.date))}</span>`, `<span class="pill">${esc(etWhen(e.date))}</span>`)
-    .replace(`${esc(dayLabel(e.date))}`, esc(etWhen(e.date).replace(/ \d.*$/, "")));
+    .replace(`${esc(dayLabel(e.date))}`, esc(etDayLabel(e.date)));
   if (e.state === "pre" && !e.broadcasts.length) html = html.replace('<div class="g-meta">', `<div class="g-meta"><a class="watch-chip" href="${esc(watchSearch(`${e.name} ${T.short || ""}`))}" target="_blank" rel="noopener">${ic("search", "xs")}Find a stream</a><span>·</span>`);
   return html.replace(">Game " , ">" + (e.state === "in" ? "Live score " : "Score & highlights "));
 }
@@ -6770,7 +6778,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v65";
+const APP_BUILD = "dhq-shell-v66";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;

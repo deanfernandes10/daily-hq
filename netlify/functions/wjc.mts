@@ -20,6 +20,8 @@ const clean = (v = "") =>
     .trim();
 const code = (v = "") => (v.match(/\{\{\s*(?:ih|ice ?hockey|flagicon)[^|}]*\|\s*([A-Z]{3})/i) || v.match(/\b(CAN|USA|SWE|FIN|CZE|SVK|SUI|GER|LAT|NOR|DEN|KAZ|AUT)\b/))?.[1]?.toUpperCase() || "";
 
+const MON: Record<string, string> = { january: "01", february: "02", march: "03", april: "04", may: "05", june: "06", july: "07", august: "08", september: "09", october: "10", november: "11", december: "12" };
+const isoDay = (d: string) => { const x = d.toLowerCase().replace(/,/g, " "); let m = x.match(/(\d{4})-(\d\d)-(\d\d)/); if (m) return m[0]; m = x.match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/); if (m && MON[m[2]]) return `${m[3]}-${MON[m[2]]}-${m[1].padStart(2, "0")}`; m = x.match(/([a-z]+)\s+(\d{1,2})\s+(\d{4})/); if (m && MON[m[1]]) return `${m[3]}-${MON[m[1]]}-${m[2].padStart(2, "0")}`; return d; };
 const to24 = (t: string) => { const m = t.match(/(\d{1,2})(?::(\d\d))?\s*([ap])\.?m?/i) || t.match(/(\d{1,2}):(\d\d)/); if (!m) return t; let h = +m[1]; const mm = m[2] || "00"; if (m[3]) { const pm = /p/i.test(m[3]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; } return `${String(h).padStart(2, "0")}:${mm}`; };
 function blocks(wt: string) {
   const out: string[] = [];
@@ -67,7 +69,7 @@ export default async (req: Request) => {
       const sc = clean(f.score || "").match(/(\d+)\s*[–—−-]\s*(\d+)/);
       const extra = `${f.score || ""} ${f.periods || ""} ${f.progression || ""}`;
       return {
-        date: clean(f.date || ""), time: to24(clean(f.time || "")),
+        date: isoDay(clean(f.date || "")), time: to24(clean(f.time || "")),
         t1: code(f.team1), t2: code(f.team2),
         s1: sc ? +sc[1] : null, s2: sc ? +sc[2] : null,
         ot: /\bGWS\b|\bSO\b|shoot/i.test(extra) ? "SO" : /\bOT\b|overtime/i.test(extra) ? "OT" : "",
