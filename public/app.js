@@ -36,6 +36,7 @@ const TOURNAMENTS = {
     hcUrl: "https://www.hockeycanada.ca/en-ca/team-canada/men/junior/2026-27/world-championship/stats/game-summary/",
     tv: ["TSN", "RDS", "NHL Network"], // TSN/RDS in Canada, NHL Network in the US
     links: [["Hockey Canada", "https://www.hockeycanada.ca/en-ca/team-canada/men/junior/2026-27/world-championship"], ["TSN World Juniors", "https://www.tsn.ca/world-juniors"]],
+    liveUrl: "https://www.tsn.ca/world-juniors/scores", // TSN's live scoreboard
     news: "World Juniors hockey",
     // Times are Alberta local (ABT = UTC-6 year-round since Nov 2026), from Hockey Canada's schedule
     games: [
@@ -135,6 +136,7 @@ function fetchEvent(m) {
       detail: state === "in" ? clock || (sc ? "Live" : "On now") : state === "post" ? (sc ? `Final${res.ot ? `/${res.ot}` : ""}` : "Played") : "", clock,
       venue, note: round, broadcasts: round.startsWith("Pre-") ? [] : T.tv,
       teams: [team(a, "away", 0), team(h, "home", 1)],
+      liveUrl: T.liveUrl || "",
       scoreLink: `https://www.google.com/search?q=${encodeURIComponent(`${title} ${T.short} ${new Date(start).getFullYear()} score`)}`,
     };
   });
@@ -193,7 +195,8 @@ function openEventGame(id) {
   openModal(`${T.icon || "🏒"} ${esc(T.short || "Tournament")}`, `
     <div class="evd-head">${team(a)}<div class="evd-mid">${status}<small>${esc(e.round)}</small></div>${team(h)}</div>
     ${statsHTML}
-    ${e.state !== "pre" ? `<a class="btn ${hasSc ? "" : "primary"} wide evd-score" href="${esc(e.scoreLink)}" target="_blank" rel="noopener">${e.state === "in" ? "🔴 Live score & play-by-play" : "📊 Final score & highlights"} ${ic("external-link", "xs")}</a>` : ""}
+    ${e.state === "in" && e.liveUrl ? `<a class="btn primary wide evd-score" href="${esc(e.liveUrl)}" target="_blank" rel="noopener">🔴 Live on TSN scoreboard ${ic("external-link", "xs")}</a>` : ""}
+    ${e.state !== "pre" ? `<a class="btn ${hasSc || (e.state === "in" && e.liveUrl) ? "" : "primary"} wide evd-score" href="${esc(e.scoreLink)}" target="_blank" rel="noopener">${e.state === "in" ? "🔴 Live score & play-by-play" : "📊 Final score & highlights"} ${ic("external-link", "xs")}</a>` : ""}
     <div class="evd-facts"><div><span>🕒</span><b>${esc(etWhen(e.date))}</b><small>${esc(new Date(e.date).toLocaleTimeString("en-US", { timeZone: "America/Regina", hour: "numeric", minute: "2-digit" }))} Alberta time</small></div>
       <div><span>📍</span><b>${esc(e.venue.split(",")[0])}</b><small>${esc(city)}</small></div>
       <div><span>🏆</span><b>${esc(e.round)}</b><small>${esc(T.name || "")}</small></div></div>
@@ -207,7 +210,7 @@ const findLeagueEvents = (key) => (data.sports || []).find((r) => r.L.key === ke
 // Tournament games use the same card as NHL games (flags in place of logos, ET times)
 function eventHTML(e, watched) {
   const T = TOURNAMENTS[e.tour] || {};
-  const g = { ...e, detail: e.state === "in" ? e.clock || "" : e.detail, note: e.round, link: e.state !== "pre" ? e.scoreLink : "", broadcasts: e.state === "post" ? [] : e.broadcasts, venue: e.state === "pre" ? e.venue.split(",")[0] : "" };
+  const g = { ...e, detail: e.state === "in" ? e.clock || "" : e.detail, note: e.round, link: e.state === "in" && e.liveUrl ? e.liveUrl : e.state !== "pre" ? e.scoreLink : "", broadcasts: e.state === "post" ? [] : e.broadcasts, venue: e.state === "pre" ? e.venue.split(",")[0] : "" };
   let html = gameHTML(g, watched)
     .replace(/data-game="[^"]*" data-path="[^"]*"/, `data-evgame="${esc(e.id)}"`)
     .replace('class="game ', 'class="game ev-game ')
@@ -6780,7 +6783,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v67";
+const APP_BUILD = "dhq-shell-v68";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
