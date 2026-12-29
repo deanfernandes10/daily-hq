@@ -88,9 +88,9 @@ async function loadEvRes() {
   try {
     const d = await (await fetch("/api/wjc")).json();
     if (!Array.isArray(d.games)) return;
-    const sig = JSON.stringify(d.games.map((g) => [g.t1, g.t2, g.s1, g.s2, g.ot]));
+    const sig = JSON.stringify(d.games.map((g) => [g.t1, g.t2, g.s1, g.s2, g.ot, g.status, g.timer]));
     const changed = sig !== evRes.sig;
-    Object.assign(evRes, { list: d.games, at: Date.now(), src: d.source || "", sig });
+    Object.assign(evRes, { list: d.games, at: Date.now(), src: d.source || "", sig, realtime: !!d.realtime });
     if (changed) refreshEventLeagues();
   } catch {}
 }
@@ -104,7 +104,7 @@ function refreshEventLeagues() {
 // poll: every minute while a game is on (or about to be), every 10 minutes otherwise
 function evPoll() {
   const live = (data.sports || []).some((r) => LEAGUES[r.L.key]?.kind === "event" && (r.events || []).some((e) => { const t = new Date(e.date).getTime(); return Date.now() > t - 10 * 60e3 && Date.now() < t + 4 * 3600e3 && !(e.state === "post" && e.final); }));
-  clearTimeout(evPoll.t); evPoll.t = setTimeout(() => { if (!document.hidden) loadEvRes(); evPoll(); }, live ? 60e3 : 10 * 60e3);
+  clearTimeout(evPoll.t); evPoll.t = setTimeout(() => { if (!document.hidden) loadEvRes(); evPoll(); }, live ? (evRes.realtime ? 30e3 : 60e3) : 10 * 60e3);
 }
 setTimeout(() => { loadEvRes(); evPoll(); }, 2500);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - evRes.at > 50e3) loadEvRes(); });
@@ -122,15 +122,17 @@ function fetchEvent(m) {
     if (!a && res) { a = res.t1; h = res.t2; } // playoff matchup filled in from results
     const flip = res && a0 && res.t1 === h0; // the result lists the teams the other way round
     const sc = res && res.s1 != null ? (flip ? [res.s2, res.s1] : [res.s1, res.s2]) : null;
-    const final = !!sc && now > end;
+    const final = !!sc && (res?.done || (now > end && !res?.live));
     // after the usual game length: final if there's a score, otherwise keep it "on now" a while longer (overtime, delays)
-    const state = now < start ? "pre" : now < end ? "in" : sc ? "post" : now < end + 90 * 60e3 ? "in" : "post";
+    const state = res?.live ? "in" : res?.done && sc ? "post" : now < start ? "pre" : now < end ? "in" : sc ? "post" : now < end + 90 * 60e3 ? "in" : "post";
+    const PER = { P1: "1st", P2: "2nd", P3: "3rd", OT: "OT", PT: "Shootout", BT: "Intermission" };
+    const clock = res?.live ? (res.status === "BT" ? "Intermission" : `${PER[res.status] || "Live"}${res.timer ? ` · ${res.timer}'` : ""}`) : "";
     const team = (ab, ha, k) => ({ abbr: ab, name: ab ? T.teams[ab] || ab : "TBD", logo: ab && T.flags?.[ab] ? `https://flagcdn.com/w80/${T.flags[ab]}.png` : "", homeAway: ha, score: sc ? String(sc[k]) : "", winner: final && sc && sc[k] > sc[1 - k] });
     const title = a && h ? `${T.teams[a]} vs ${T.teams[h]}` : `${T.short} ${round}`;
     return {
       id: `${m.tour}-${i}`, date: new Date(start).toISOString(), name: title, list: true, tour: m.tour, round,
       state, final, ot: res?.ot || "", res: res ? { ...res, flip } : null, hcId: T.hcBase && !round.startsWith("Pre-") ? T.hcBase + T.games.filter((g) => !g[3].startsWith("Pre-")).findIndex((g) => g === T.games[i]) : 0,
-      detail: state === "in" ? (sc ? "Live" : "On now") : state === "post" ? (sc ? `Final${res.ot ? `/${res.ot}` : ""}` : "Played") : "",
+      detail: state === "in" ? clock || (sc ? "Live" : "On now") : state === "post" ? (sc ? `Final${res.ot ? `/${res.ot}` : ""}` : "Played") : "", clock,
       venue, note: round, broadcasts: round.startsWith("Pre-") ? [] : T.tv,
       teams: [team(a, "away", 0), team(h, "home", 1)],
       scoreLink: `https://www.google.com/search?q=${encodeURIComponent(`${title} ${T.short} ${new Date(start).getFullYear()} score`)}`,
@@ -167,7 +169,7 @@ function openEventGame(id) {
       ${g1 || g2 ? `<div class="evd-stat"><span>${esc(g1 || "–")}</span><small>Goalies</small><span>${esc(g2 || "–")}</span></div>` : ""}
       ${gl ? `<ul class="evd-goals">${gl}</ul>` : ""}
       ${R.attendance ? `<p class="hint">Attendance: ${esc(R.attendance)}</p>` : ""}
-      <p class="hint evd-src">Updates every minute during games, from the public <a href="${esc(evRes.src)}" target="_blank" rel="noopener">Wikipedia tournament page</a> (edited live by fans — official numbers on Hockey Canada).</p>`;
+      <p class="hint evd-src">${R.feed ? "Live score from API-SPORTS; " : ""}game details from the public <a href="${esc(evRes.src)}" target="_blank" rel="noopener">Wikipedia tournament page</a>. Official numbers on Hockey Canada.</p>`;
   })() : "";
   const grp = /^Group [AB]$/.test(e.round) ? e.round : "";
   const standHTML = grp ? (() => {
@@ -205,7 +207,7 @@ const findLeagueEvents = (key) => (data.sports || []).find((r) => r.L.key === ke
 // Tournament games use the same card as NHL games (flags in place of logos, ET times)
 function eventHTML(e, watched) {
   const T = TOURNAMENTS[e.tour] || {};
-  const g = { ...e, detail: e.state === "in" ? "" : e.detail, note: e.round, link: e.state !== "pre" ? e.scoreLink : "", broadcasts: e.state === "post" ? [] : e.broadcasts, venue: e.state === "pre" ? e.venue.split(",")[0] : "" };
+  const g = { ...e, detail: e.state === "in" ? e.clock || "" : e.detail, note: e.round, link: e.state !== "pre" ? e.scoreLink : "", broadcasts: e.state === "post" ? [] : e.broadcasts, venue: e.state === "pre" ? e.venue.split(",")[0] : "" };
   let html = gameHTML(g, watched)
     .replace(/data-game="[^"]*" data-path="[^"]*"/, `data-evgame="${esc(e.id)}"`)
     .replace('class="game ', 'class="game ev-game ')
@@ -5153,7 +5155,7 @@ function wGameRow(x, big) {
   const logo = (t) => { const lg = lgOf(t); return lg ? `<img src="${esc(lg)}" alt="">` : big ? "" : `<span class="wg-ab">${esc(t?.abbr || "")}</span>`; };
   const fav = (t) => (cfg.sports.leagues.find((l) => l.key === x.key)?.teams || []).includes(t?.abbr) ? `<i class="wg-star">★</i>` : "";
   const evt = !!e.list, tm = (d) => (evt ? etTime(d).replace(" ET", "") : schedTime(d));
-  const mid = e.state === "in" ? `<span class="wg-live">${esc(evt ? "LIVE" : e.detail || "LIVE")}</span>` : e.state === "post" ? `<span class="wg-fin">${evt ? esc(e.teams[0].score !== "" ? e.detail : "Final") : "Final"}<small>${esc(new Date(e.date).toLocaleDateString([], { month: "numeric", day: "numeric" }))}</small></span>` : `<span class="wg-time">${esc(sameDay(new Date(e.date), new Date()) ? tm(e.date) : `${schedDay(e.date).replace(/,.*/, "")}`)}${sameDay(new Date(e.date), new Date()) ? "" : `<small>${esc(tm(e.date))}</small>`}</span>`;
+  const mid = e.state === "in" ? `<span class="wg-live">${esc(evt ? e.clock || "LIVE" : e.detail || "LIVE")}</span>` : e.state === "post" ? `<span class="wg-fin">${evt ? esc(e.teams[0].score !== "" ? e.detail : "Final") : "Final"}<small>${esc(new Date(e.date).toLocaleDateString([], { month: "numeric", day: "numeric" }))}</small></span>` : `<span class="wg-time">${esc(sameDay(new Date(e.date), new Date()) ? tm(e.date) : `${schedDay(e.date).replace(/,.*/, "")}`)}${sameDay(new Date(e.date), new Date()) ? "" : `<small>${esc(tm(e.date))}</small>`}</span>`;
   const sc = (t) => (e.state === "pre" ? "" : `<b class="wg-sc ${e.state === "post" && t?.winner ? "win" : ""}">${esc(t?.score ?? "")}</b>`);
   return `<div class="wg-row ${evt ? "wg-ev" : ""}" ${evt ? `data-evgame="${esc(e.id)}"` : `data-game="${esc(e.id)}" data-path="${esc(LEAGUES[x.key].path)}"`}>${fav(a)}${logo(a)}${big ? `<span class="wg-tn">${esc(a?.abbr || "")}</span>` : ""}${sc(a)}${mid}${sc(h)}${big ? `<span class="wg-tn r">${esc(h?.abbr || "")}</span>` : ""}${logo(h)}${fav(h)}</div>`;
 }
@@ -6778,7 +6780,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v66";
+const APP_BUILD = "dhq-shell-v67";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;

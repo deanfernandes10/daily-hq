@@ -1,9 +1,57 @@
+import { getStore } from "@netlify/blobs";
 // World Juniors results, read from the public Wikipedia tournament page (updated by editors during each game).
 // GET /api/wjc -> { at, games: [{ date, time, t1, t2, s1, s2, ot, periods, shots1, shots2, goalie1, goalie2, goals1, goals2, attendance }] }
 const PAGES = (process.env.WJC_WIKI_PAGE || "2027_World_Junior_Ice_Hockey_Championships|2027_IIHF_World_Junior_Championship").split("|");
 let PAGE = PAGES[0];
 const UA = "DailyHQ/1.0 (https://dean-daily-hq.netlify.app; personal dashboard)";
 let cache: { at: number; body: string } | null = null;
+
+// ---- Optional real-time feed: API-SPORTS Hockey (set APISPORTS_KEY in Netlify). Shared cache in Netlify Blobs keeps
+// calls inside the plan: free plan (100/day) refreshes every 6 minutes during games, APISPORTS_PLAN=pro every 30 s.
+const NAME2CODE: Record<string, string> = { canada: "CAN", usa: "USA", "united states": "USA", sweden: "SWE", finland: "FIN", czechia: "CZE", "czech republic": "CZE", slovakia: "SVK", switzerland: "SUI", germany: "GER", latvia: "LAT", norway: "NOR", denmark: "DEN", kazakhstan: "KAZ", austria: "AUT" };
+const nameCode = (n = "") => NAME2CODE[n.toLowerCase().replace(/\s*u-?20\s*/g, "").replace(/\s*w$/, "").trim()] || "";
+const LIVE = new Set(["P1", "P2", "P3", "OT", "PT", "BT", "IN", "LIVE"]), DONE = new Set(["FT", "AOT", "AP", "AET", "PEN"]);
+const albertaDay = (ts: number) => new Date(ts * 1000 - 6 * 3600e3).toISOString().slice(0, 10);
+const albertaHM = (ts: number) => new Date(ts * 1000 - 6 * 3600e3).toISOString().slice(11, 16);
+async function apiSports(path: string, key: string) {
+  const r = await fetch(`https://v1.hockey.api-sports.io${path}`, { headers: { "x-apisports-key": key }, signal: AbortSignal.timeout(8000) });
+  return r.json();
+}
+async function liveGames(): Promise<any[]> {
+  const key = process.env.APISPORTS_KEY;
+  if (!key) return [];
+  const st = getStore({ name: "dailyhq-wjc", consistency: "strong" });
+  const season = +(process.env.WJC_SEASON || 2026);
+  let league = (await st.get("league", { type: "json" }).catch(() => null)) as { id: number } | null;
+  if (!league) {
+    const d = await apiSports(`/leagues?search=${encodeURIComponent("WCH U20")}&season=${season}`, key);
+    const hit = (d.response || []).find((l: any) => /^WCH U20$/i.test(l.name)) || (d.response || []).find((l: any) => /U20/i.test(l.name) && !/I{1,3}[AB]?$|Qualif/i.test(l.name));
+    if (!hit) return [];
+    league = { id: hit.id };
+    await st.setJSON("league", league);
+  }
+  const every = /pro|ultra|mega/i.test(process.env.APISPORTS_PLAN || "") ? 30e3 : 6 * 60e3;
+  const prev = (await st.get("live", { type: "json" }).catch(() => null)) as { at: number; games: any[] } | null;
+  const now = Date.now();
+  const anyOn = (gs: any[]) => gs.some((g) => LIVE.has(g.status) || (!DONE.has(g.status) && now > g.ts * 1000 - 10 * 60e3 && now < g.ts * 1000 + 5 * 3600e3));
+  const due = !prev || now - prev.at > (prev.games.length && !anyOn(prev.games) ? 60 * 60e3 : every);
+  if (!due) return prev!.games;
+  const day = albertaDay(now / 1000);
+  const d = await apiSports(`/games?league=${league.id}&season=${season}&date=${day}&timezone=America/Regina`, key);
+  const games = (d.response || []).map((g: any) => ({
+    ts: g.timestamp, date: albertaDay(g.timestamp), time: albertaHM(g.timestamp),
+    t1: nameCode(g.teams?.home?.name), t2: nameCode(g.teams?.away?.name),
+    s1: g.scores?.home ?? null, s2: g.scores?.away ?? null,
+    status: g.status?.short || "", statusLong: g.status?.long || "", timer: g.timer || "",
+    periods: [g.periods?.first, g.periods?.second, g.periods?.third, g.periods?.overtime].filter(Boolean).join(", "),
+    ot: g.status?.short === "AP" ? "SO" : g.status?.short === "AOT" ? "OT" : "",
+  })).filter((g: any) => g.t1 && g.t2);
+  // keep yesterday's late games too
+  const keep = (prev?.games || []).filter((g) => g.date !== day && now - g.ts * 1000 < 36 * 3600e3);
+  const all = [...keep, ...games];
+  await st.setJSON("live", { at: now, games: all });
+  return all;
+}
 
 const clean = (v = "") =>
   v
@@ -55,7 +103,7 @@ function fields(b: string) {
 
 export default async (req: Request) => {
   const dbg = new URL(req.url).searchParams.has("debug");
-  if (!dbg && cache && Date.now() - cache.at < 45e3) return new Response(cache.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
+  if (!dbg && cache && Date.now() - cache.at < (process.env.APISPORTS_KEY ? 20e3 : 45e3)) return new Response(cache.body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
   try {
     let d: any = null;
     for (const pg of PAGES) {
@@ -83,7 +131,19 @@ export default async (req: Request) => {
       const i = wt.search(/team1\s*=/);
       return new Response(JSON.stringify({ title: d?.parse?.title, len: wt.length, error: d?.error, names, sample: i >= 0 ? wt.slice(Math.max(0, i - 400), i + 900) : wt.slice(0, 1500) }), { headers: { "content-type": "application/json" } });
     }
-    const body = JSON.stringify({ at: Date.now(), source: `https://en.wikipedia.org/wiki/${PAGE}`, games });
+    // real-time feed (if connected) wins over the Wikipedia copy for the same game
+    let live: any[] = [];
+    try { live = await liveGames(); } catch {}
+    for (const lg of live) {
+      const i = games.findIndex((g) => g.date === lg.date && [g.t1, g.t2].sort().join() === [lg.t1, lg.t2].sort().join());
+      const base = i >= 0 ? games[i] : { date: lg.date, time: lg.time, t1: lg.t1, t2: lg.t2, periods: "", shots1: "", shots2: "", goalie1: "", goalie2: "", goals1: "", goals2: "", attendance: "", ot: "" };
+      const flip = i >= 0 && base.t1 !== lg.t1;
+      const merged: any = { ...base, live: LIVE.has(lg.status), done: DONE.has(lg.status), status: lg.status, statusLong: lg.statusLong, timer: lg.timer, feed: "api-sports" };
+      if (lg.s1 != null && lg.s2 != null) { merged.s1 = flip ? lg.s2 : lg.s1; merged.s2 = flip ? lg.s1 : lg.s2; }
+      if (lg.ot) merged.ot = lg.ot;
+      if (i >= 0) games[i] = merged; else games.push(merged);
+    }
+    const body = JSON.stringify({ at: Date.now(), source: `https://en.wikipedia.org/wiki/${PAGE}`, realtime: !!process.env.APISPORTS_KEY, games });
     cache = { at: Date.now(), body };
     return new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=30" } });
   } catch {
