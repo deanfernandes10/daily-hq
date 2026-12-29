@@ -36,7 +36,8 @@ const TOURNAMENTS = {
     hcUrl: "https://www.hockeycanada.ca/en-ca/team-canada/men/junior/2026-27/world-championship/stats/game-summary/",
     tv: ["TSN", "RDS", "NHL Network"], // TSN/RDS in Canada, NHL Network in the US
     links: [["Hockey Canada", "https://www.hockeycanada.ca/en-ca/team-canada/men/junior/2026-27/world-championship"], ["TSN World Juniors", "https://www.tsn.ca/world-juniors"]],
-    liveUrl: "https://www.tsn.ca/world-juniors/scores", // TSN's live scoreboard
+    liveUrl: "https://www.tsn.ca/world-juniors/scores", // TSN's live scoreboard, recaps and box scores
+    tsn: { schedule: "https://www.tsn.ca/world-juniors/schedule", standings: "https://www.tsn.ca/world-juniors/standings", news: "https://www.tsn.ca/world-juniors", watch: "https://www.tsn.ca/live" },
     news: "World Juniors hockey",
     // Times are Alberta local (ABT = UTC-6 year-round since Nov 2026), from Hockey Canada's schedule
     games: [
@@ -137,7 +138,7 @@ function fetchEvent(m) {
       venue, note: round, broadcasts: round.startsWith("Pre-") ? [] : T.tv,
       teams: [team(a, "away", 0), team(h, "home", 1)],
       liveUrl: T.liveUrl || "",
-      scoreLink: `https://www.google.com/search?q=${encodeURIComponent(`${title} ${T.short} ${new Date(start).getFullYear()} score`)}`,
+      scoreLink: T.liveUrl || T.links?.[0]?.[1] || "", // TSN World Juniors scoreboard (live scores, recaps, box scores)
     };
   });
 }
@@ -171,7 +172,7 @@ function openEventGame(id) {
       ${g1 || g2 ? `<div class="evd-stat"><span>${esc(g1 || "–")}</span><small>Goalies</small><span>${esc(g2 || "–")}</span></div>` : ""}
       ${gl ? `<ul class="evd-goals">${gl}</ul>` : ""}
       ${R.attendance ? `<p class="hint">Attendance: ${esc(R.attendance)}</p>` : ""}
-      <p class="hint evd-src">${R.feed ? "Live score from API-SPORTS; " : ""}game details from the public <a href="${esc(evRes.src)}" target="_blank" rel="noopener">Wikipedia tournament page</a>. Official numbers on Hockey Canada.</p>`;
+      <p class="hint evd-src">${R.feed ? "Live score from API-SPORTS; game" : "Game"} details from the public <a href="${esc(evRes.src)}" target="_blank" rel="noopener">Wikipedia tournament page</a>. Official numbers on Hockey Canada.</p>`;
   })() : "";
   const grp = /^Group [AB]$/.test(e.round) ? e.round : "";
   const standHTML = grp ? (() => {
@@ -195,29 +196,28 @@ function openEventGame(id) {
   openModal(`${T.icon || "🏒"} ${esc(T.short || "Tournament")}`, `
     <div class="evd-head">${team(a)}<div class="evd-mid">${status}<small>${esc(e.round)}</small></div>${team(h)}</div>
     ${statsHTML}
-    ${e.state === "in" && e.liveUrl ? `<a class="btn primary wide evd-score" href="${esc(e.liveUrl)}" target="_blank" rel="noopener">🔴 Live on TSN scoreboard ${ic("external-link", "xs")}</a>` : ""}
-    ${e.state !== "pre" ? `<a class="btn ${hasSc || (e.state === "in" && e.liveUrl) ? "" : "primary"} wide evd-score" href="${esc(e.scoreLink)}" target="_blank" rel="noopener">${e.state === "in" ? "🔴 Live score & play-by-play" : "📊 Final score & highlights"} ${ic("external-link", "xs")}</a>` : ""}
+    ${e.state !== "pre" ? `<a class="btn primary wide evd-score" href="${esc(e.scoreLink)}" target="_blank" rel="noopener">${e.state === "in" ? "🔴 Live on TSN — score, clock & watch" : "📊 TSN recap & box score"} ${ic("external-link", "xs")}</a>` : ""}
     <div class="evd-facts"><div><span>🕒</span><b>${esc(etWhen(e.date))}</b><small>${esc(new Date(e.date).toLocaleTimeString("en-US", { timeZone: "America/Regina", hour: "numeric", minute: "2-digit" }))} Alberta time</small></div>
       <div><span>📍</span><b>${esc(e.venue.split(",")[0])}</b><small>${esc(city)}</small></div>
       <div><span>🏆</span><b>${esc(e.round)}</b><small>${esc(T.name || "")}</small></div></div>
-    ${watchBlock(e.broadcasts.length ? e.broadcasts : [], e.name, e.state)}
+    ${watchBlock(e.broadcasts.length ? e.broadcasts : [], e.name, e.state).replace(/href="https:\/\/www\.google\.com\/search\?q=[^"]*"/g, `href="${esc(T.tsn?.watch || T.liveUrl)}"`).replace("Find more ways to watch", "Watch on TSN+").replace("Search for streams and channels", "Stream live on TSN's site or app")}
     ${e.broadcasts.length ? `<p class="hint">In Canada: TSN and RDS (French). In the US: NHL Network.</p>` : ""}
     ${standHTML}
     ${others(mine.find((x) => x === a.abbr || x === h.abbr)) || others(a.abbr)}
-    <h4 class="gd-h">More</h4><div class="evd-links">${e.hcId > 0 && T.hcUrl ? `<a href="${esc(T.hcUrl + e.hcId)}" target="_blank" rel="noopener">📋 Official game summary ${ic("external-link", "xs")}</a>` : ""}${(T.links || []).map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ${ic("external-link", "xs")}</a>`).join("")}<a href="https://news.google.com/search?q=${encodeURIComponent(`${e.name} world juniors`)}" target="_blank" rel="noopener">📰 Game news ${ic("external-link", "xs")}</a></div>`);
+    <h4 class="gd-h">More</h4><div class="evd-links">${e.hcId > 0 && T.hcUrl ? `<a href="${esc(T.hcUrl + e.hcId)}" target="_blank" rel="noopener">📋 Official game summary ${ic("external-link", "xs")}</a>` : ""}${(T.links || []).filter(([l]) => !T.tsn || !/TSN/.test(l)).map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ${ic("external-link", "xs")}</a>`).join("")}${T.tsn ? `<a href="${esc(T.tsn.standings)}" target="_blank" rel="noopener">🏆 TSN standings ${ic("external-link", "xs")}</a><a href="${esc(T.tsn.schedule)}" target="_blank" rel="noopener">📅 TSN schedule ${ic("external-link", "xs")}</a><a href="${esc(T.tsn.news)}" target="_blank" rel="noopener">📰 TSN news ${ic("external-link", "xs")}</a>` : ""}</div>`);
 }
 const findLeagueEvents = (key) => (data.sports || []).find((r) => r.L.key === key)?.events || [];
 // Tournament games use the same card as NHL games (flags in place of logos, ET times)
 function eventHTML(e, watched) {
   const T = TOURNAMENTS[e.tour] || {};
-  const g = { ...e, detail: e.state === "in" ? e.clock || "" : e.detail, note: e.round, link: e.state === "in" && e.liveUrl ? e.liveUrl : e.state !== "pre" ? e.scoreLink : "", broadcasts: e.state === "post" ? [] : e.broadcasts, venue: e.state === "pre" ? e.venue.split(",")[0] : "" };
+  const g = { ...e, detail: e.state === "in" ? e.clock || "" : e.detail, note: e.round, link: e.state !== "pre" ? e.scoreLink : "", broadcasts: e.state === "post" ? [] : e.broadcasts, venue: e.state === "pre" ? e.venue.split(",")[0] : "" };
   let html = gameHTML(g, watched)
     .replace(/data-game="[^"]*" data-path="[^"]*"/, `data-evgame="${esc(e.id)}"`)
     .replace('class="game ', 'class="game ev-game ')
     .replace(`<span class="pill">${esc(when(e.date))}</span>`, `<span class="pill">${esc(etWhen(e.date))}</span>`)
     .replace(`${esc(dayLabel(e.date))}`, esc(etDayLabel(e.date)));
-  if (e.state === "pre" && !e.broadcasts.length) html = html.replace('<div class="g-meta">', `<div class="g-meta"><a class="watch-chip" href="${esc(watchSearch(`${e.name} ${T.short || ""}`))}" target="_blank" rel="noopener">${ic("search", "xs")}Find a stream</a><span>·</span>`);
-  return html.replace(">Game " , ">" + (e.state === "in" ? "Live score " : "Score & highlights "));
+  if (e.state === "pre" && !e.broadcasts.length) html = html.replace('<div class="g-meta">', `<div class="g-meta"><a class="watch-chip" href="${esc(T.tsn?.watch || T.liveUrl)}" target="_blank" rel="noopener">${ic("play", "xs")}TSN</a><span>·</span>`);
+  return html.replace(">Game " , ">" + (e.state === "in" ? "Live on TSN " : "TSN recap "));
 }
 const listGameHTML = (g, watched) => (g.list ? eventHTML(g, watched) : cricketHTML(g, watched));
 function eventPick(L, events) {
@@ -232,7 +232,7 @@ function eventPick(L, events) {
 }
 function eventLinks(k) {
   const T = TOURNAMENTS[k]; if (!T) return "";
-  return `<div class="lg-links">${T.links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${ic("external-link", "xs")} ${esc(l)}</a>`).join("")}<a href="https://news.google.com/search?q=${encodeURIComponent(T.news || T.name)}" target="_blank" rel="noopener">${ic("newspaper", "xs")} News</a></div>`;
+  return `<div class="lg-links">${T.links.map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${ic("external-link", "xs")} ${esc(l)}</a>`).join("")}${T.tsn ? `<a href="${esc(T.liveUrl)}" target="_blank" rel="noopener">${ic("trophy", "xs")} TSN scores</a><a href="${esc(T.tsn.standings)}" target="_blank" rel="noopener">${ic("list-ordered", "xs")} TSN standings</a>` : `<a href="https://news.google.com/search?q=${encodeURIComponent(T.news || T.name)}" target="_blank" rel="noopener">${ic("newspaper", "xs")} News</a>`}</div>`;
 }
 function eventSuggestHTML() {
   const have = new Set(cfg.sports.leagues.map((L) => L.key)), hid = cfg.sports.hideEvents || [];
@@ -6783,7 +6783,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v68";
+const APP_BUILD = "dhq-shell-v69";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
