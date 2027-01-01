@@ -4975,7 +4975,7 @@ function jobCardHTML(compact = false) {
   if (!d) return `<div class="jb">${head}<div class="w-muted">${jobs.err ? esc(jobs.err) : "Loading…"}</div></div>`;
   const iv = (d.interviews || []).slice(0, compact ? 2 : 4).map((m) => `<a class="jb-row iv" href="${esc(m.meetingUrl || EXEC_URL)}" target="_blank" rel="noopener"><span class="jb-when">${esc(jobDay(m.date))}${m.time ? `<em>${esc(m.time)}</em>` : ""}</span><span class="jb-t"><b>${esc(m.company)}</b><small>${esc([m.round || "Interview", m.title].filter(Boolean).join(" · "))}</small></span></a>`).join("");
   const fu = (d.followUps || []).slice(0, compact ? 3 : 6).map((t) => `<a class="jb-row ${t.overdue ? "late" : ""}" href="${EXEC_URL}" target="_blank" rel="noopener"><span class="jb-when">${t.overdue ? "Overdue" : esc(jobDay(t.due))}</span><span class="jb-t"><b>${esc(t.label)}</b>${t.detail ? `<small>${esc(t.detail)}</small>` : ""}</span></a>`).join("");
-  return `<div class="jb">${head}${iv ? `<div class="jb-sub">Interviews</div>${iv}` : ""}${fu ? `<div class="jb-sub">Follow-ups${d.followUpCount > (compact ? 3 : 6) ? ` <small>(${d.followUpCount})</small>` : ""}</div>${fu}` : ""}${!iv && !fu ? `<div class="w-muted">No interviews or follow-ups this week.</div>` : ""}</div>`;
+  return `<div class="jb">${head}${iv ? `<div class="jb-sub">${(d.interviews || []).length === 1 ? "Next interview" : "Upcoming interviews"}</div>${iv}` : ""}${fu ? `<div class="jb-sub">Follow-ups${d.followUpCount > (compact ? 3 : 6) ? ` <small>(${d.followUpCount})</small>` : ""}</div>${fu}` : ""}${!iv && !fu ? `<div class="w-muted">No interviews or follow-ups this week.</div>` : ""}</div>`;
 }
 
 // ---------- Packages: paste a tracking number, tap to track with the carrier
@@ -5103,6 +5103,11 @@ function upNextItems() {
       else if (e.state === "post" && now - st < 5 * 3600e3) out.push({ t: st, kind: "game", e, L, final: true });
     }
   }
+  if (jobsOn()) for (const m of jobs.d?.interviews || []) {
+    const when = new Date(`${m.date}T12:00`), tm = String(m.time || "").match(/(\d{1,2}):(\d\d)\s*([AP]M)/i);
+    if (tm) when.setHours((+tm[1] % 12) + (/p/i.test(tm[3]) ? 12 : 0), +tm[2], 0, 0);
+    if (when < until && when > new Date(now - 3600e3)) out.push({ t: when, kind: "iv", allDay: !tm, m });
+  }
   for (const t of todoList()) {
     if (t.done || !t.due) continue;
     const d = new Date(t.due);
@@ -5129,6 +5134,7 @@ function upNextRow(x) {
     return `<div class="un-row" ${e.list ? `data-evgame="${esc(e.id)}" role="button" tabindex="0"` : e.cricket || e.golf ? "" : `data-game="${esc(e.id)}" data-path="${esc(path)}" role="button" tabindex="0"`}><span class="un-when">${x.final ? "<span>Final</span>" : when}</span><span class="un-ic">${a.logo ? `<img src="${esc(a.logo)}" alt="">` : ic("trophy", "xs")}</span><span class="un-t"><b>${esc(a.abbr || a.name)} @ ${esc(h.abbr || h.name)}${sc}</b><small>${esc(sub)}</small></span></div>`;
   }
   if (x.kind === "todo") return `<div class="un-row"><span class="un-when">${when}</span><button class="un-ic td-chk" data-todo-done="${x.td.id}" aria-label="Mark done"></button><span class="un-t"><b>${esc(x.td.text)}</b><small>To-do</small></span></div>`;
+  if (x.kind === "iv") return `<a class="un-row" href="${esc(x.m.meetingUrl || EXEC_URL)}" target="_blank" rel="noopener"><span class="un-when">${when}</span><span class="un-ic">${ic("briefcase", "xs")}</span><span class="un-t"><b>Interview · ${esc(x.m.company || x.m.title)}</b><small>${esc([x.m.round, x.m.title].filter(Boolean).join(" · "))}</small></span></a>`;
   if (x.kind === "wx") return `<div class="un-row" data-wgo="weather"><span class="un-when">${when}</span><span class="un-ic wx">${ic(x.icon, "xs")}</span><span class="un-t"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></div>`;
   return `<div class="un-row" data-un-ev="${esc(String(data.calendar.events.indexOf(x.ev)))}" role="button" tabindex="0"><span class="un-when">${when}</span><span class="un-ic dot" style="--c:${esc(x.color || "#ef4444")}"></span><span class="un-t"><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span></div>`;
 }
@@ -6806,7 +6812,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v70";
+const APP_BUILD = "dhq-shell-v71";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;

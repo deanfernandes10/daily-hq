@@ -2266,3 +2266,4 @@ body:has(.askbar) .as-launcher { display: none; }
 .evd-tbl img { width: 20px; height: 14px; object-fit: cover; border-radius: 2px; } .evd-tbl tr.mine td { color: var(--accent); } .evd-tbl tr.cut td { border-bottom: 2px dashed var(--line); }
 .wg-row.wg-ev img { object-fit: cover; border-radius: 4px; height: 22px !important; width: 32px !important; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .ev-game .g-team img { width: 34px; height: 24px; object-fit: cover; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.un-row[href] { color: inherit; text-decoration: none; }
