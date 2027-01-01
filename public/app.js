@@ -339,6 +339,15 @@ const SUGGESTED_FEEDS = {
     ["The Hollywood Reporter", "https://www.hollywoodreporter.com/feed/"],
     ["Rolling Stone", "https://www.rollingstone.com/feed/"],
   ],
+  business: [
+    ["BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml"],
+    ["CNBC Business", "https://www.cnbc.com/id/10001147/device/rss/rss.html"],
+    ["NPR Business", "https://feeds.npr.org/1006/rss.xml"],
+    ["Reuters Business", gnews("site:reuters.com business")],
+    ["Globe and Mail – Report on Business", gnews("site:theglobeandmail.com business")],
+    ["Financial Post", gnews("site:financialpost.com")],
+    ["Google News – Business", "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en"],
+  ],
   politics: [
     ["NPR Politics", "https://feeds.npr.org/1014/rss.xml"],
     ["Fox News Politics", "https://moxie.foxnews.com/google-publisher/politics.xml"],
@@ -411,7 +420,7 @@ const appTile = (a) => `<a class="app-tile" data-aa="${esc(a.name.toLowerCase())
 const feedsFrom = (cat, n) => SUGGESTED_FEEDS[cat].slice(0, n).map(([name, url]) => ({ name, url, on: true }));
 
 const DEFAULTS = {
-  version: 12,
+  version: 13,
   realestate: { country: "CA", areas: { CA: ["Ontario", "GTA", "Mississauga", "Brampton", "Oakville", "Hamilton", "Ottawa", "Kitchener-Waterloo"], US: ["New Jersey", "Monmouth County"] }, area: { CA: "", US: "" } },
   name: "Dean",
   theme: "dark",
@@ -452,7 +461,8 @@ const DEFAULTS = {
       { id: "ai", name: "AI & Tech", on: true, feeds: feedsFrom("ai", 4) },
       { id: "markets", name: "Market Watch", on: true, feeds: feedsFrom("markets", 3) },
       { id: "entertainment", name: "Entertainment", on: true, feeds: feedsFrom("entertainment", 3) },
-      { id: "politics", name: "Politics", on: true, feeds: feedsFrom("politics", 4) },
+      { id: "politics", name: "Politics", on: true, feeds: feedsFrom("politics", 5) },
+      { id: "business", name: "Business", on: true, feeds: feedsFrom("business", 5) },
       { id: "realestate", name: "Real Estate", on: true, feeds: feedsFrom("realestate", 5) },
       { id: "science", name: "Science", on: false, feeds: feedsFrom("science", 3) },
       { id: "health", name: "Health", on: false, feeds: feedsFrom("health", 3) },
@@ -628,6 +638,19 @@ function migrate(c) {
   c.commute ??= { on: false, mode: "drive", arrive: "09:00", days: [1, 2, 3, 4, 5] };
   c.calendars ??= []; c.saved ??= []; c.collapsed ??= {};
   c.alerts = { ...clone(DEFAULTS.alerts), ...(c.alerts || {}) };
+  if (c.version < 13) {
+    // v13: Politics and Business sections under News, both on, right after Top News
+    const C = c.news.categories;
+    for (const id of ["politics", "business"]) {
+      let cat = C.find((x) => x.id === id);
+      if (cat) { cat.on = true; C.splice(C.indexOf(cat), 1); }
+      else cat = d.news.categories.find((x) => x.id === id);
+      if (!cat.feeds?.length) cat.feeds = d.news.categories.find((x) => x.id === id).feeds;
+      const top = C.findIndex((x) => x.id === "general");
+      C.splice(id === "politics" ? top + 1 : C.findIndex((x) => x.id === "politics") + 1, 0, cat);
+    }
+    c.version = 13;
+  }
   return c;
 }
 function loadCfg() {
@@ -6783,7 +6806,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 
 // Keep the installed app current: when it comes back to the screen, see if a newer build is live and load it.
-const APP_BUILD = "dhq-shell-v69";
+const APP_BUILD = "dhq-shell-v70";
 let lastHidden = 0, updating = false;
 async function checkForUpdate(auto) {
   if (updating) return;
